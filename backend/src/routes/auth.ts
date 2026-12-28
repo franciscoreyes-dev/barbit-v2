@@ -28,7 +28,7 @@ const otpVerifySchema = z.object({
   name: z.string().trim().min(1).max(100).optional(),
 })
 
-export async function authRoutes(app: FastifyInstance) {
+function passwordRoutes(app: FastifyInstance) {
   app.post('/register', async (req, reply) => {
     const parsed = registerSchema.safeParse(req.body)
     if (!parsed.success) {
@@ -46,6 +46,10 @@ export async function authRoutes(app: FastifyInstance) {
     const result = await login(parsed.data.email, parsed.data.password)
     return reply.send(result)
   })
+}
+
+export async function authRoutes(app: FastifyInstance) {
+  if (process.env.DEMO_MODE !== 'true') passwordRoutes(app)
 
   app.post('/otp/send', async (req, reply) => {
     const parsed = otpSendSchema.safeParse(req.body)

@@ -155,6 +155,23 @@ describe('acceptInvite', () => {
     expect(client.release).toHaveBeenCalled()
   })
 
+  it('rolls back with 409 when a different invite has already registered the email', async () => {
+    const invite = { id: 'invite', email: 'taken@example.com', shop_id: 's1', expires_at: new Date(Date.now() + 60000) }
+    vi.mocked(db.query).mockResolvedValueOnce({ rows: [invite], rowCount: 1 } as any)
+    const client = makeMockClient([
+      { rows: [], rowCount: 0 },
+      { rows: [], rowCount: 1 },
+      { rows: [], rowCount: 0 },
+    ])
+    vi.mocked(db.connect).mockResolvedValueOnce(client as any)
+    await expect(acceptInvite('token', 'Mario', 'password123')).rejects.toMatchObject({
+      code: 'EMAIL_TAKEN', statusCode: 409,
+    })
+    expect(client.query.mock.calls[2][0]).toContain('ON CONFLICT (email) DO NOTHING')
+    expect(client.query).toHaveBeenLastCalledWith('ROLLBACK')
+    expect(client.release).toHaveBeenCalled()
+  })
+
   it('throws INVITE_USED if token already used', async () => {
     const usedToken = {
       id: 'token-1',

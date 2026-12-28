@@ -1,8 +1,11 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import Fastify from 'fastify'
 import { signToken, CustomerPayload } from '../../src/lib/jwt'
 import { requireAuth, requireOwner } from '../../src/lib/require-auth'
 import { requireCustomer } from '../../src/lib/require-customer'
+
+const query = vi.hoisted(() => vi.fn().mockResolvedValue({ rows: [{}] }))
+vi.mock('../../src/db/pool', () => ({ db: { query } }))
 
 function buildApp() {
   const app = Fastify({ logger: false })
@@ -49,6 +52,16 @@ describe('requireAuth', () => {
     })
     expect(res.statusCode).toBe(200)
     expect(JSON.parse(res.body)).toMatchObject({ userId: 'u1' })
+    expect(query).toHaveBeenLastCalledWith(expect.stringContaining('u.is_active'), ['u1', 's1', 'owner'])
+  })
+
+  it.each(['barber', 'owner'] as const)('rejects a signed token after %s membership is revoked', async role => {
+    const token = signToken({ userId: 'u1', role, shopId: 's1' })
+    query.mockResolvedValueOnce({ rows: [] })
+    const res = await app.inject({ method: 'GET', url: '/protected', headers: { authorization: `Bearer ${token}` } })
+    expect(res.statusCode).toBe(401)
+    expect(res.json()).toEqual({ code: 'UNAUTHORIZED' })
+    expect(query).toHaveBeenLastCalledWith(expect.stringContaining('b.is_active'), ['u1', 's1', role])
   })
 })
 

@@ -61,10 +61,12 @@ export async function acceptInvite(token: string, name: string, password: string
 
     const userRes = await client.query(
       `INSERT INTO users (email, password_hash, role, shop_id, is_active)
-       VALUES ($1, $2, 'barber', $3, true) RETURNING id, role, shop_id`,
+       VALUES ($1, $2, 'barber', $3, true)
+       ON CONFLICT (email) DO NOTHING RETURNING id, role, shop_id`,
       [invite.email, passwordHash, invite.shop_id]
     )
     const user = userRes.rows[0]
+    if (!user) throw new AppError('EMAIL_TAKEN', 409)
 
     await client.query(
       `INSERT INTO barbers (user_id, shop_id, name) VALUES ($1, $2, $3)`,

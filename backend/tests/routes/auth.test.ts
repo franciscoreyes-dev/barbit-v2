@@ -17,6 +17,23 @@ import { AppError } from '../../src/lib/errors'
 
 const app = buildTestApp()
 
+it('omits password routes only in demo and retains OTP and invitations', async () => {
+  vi.stubEnv('DEMO_MODE', 'true')
+  const demo = buildTestApp()
+  try {
+    await demo.ready()
+    for (const url of ['/auth/register', '/auth/login']) {
+      expect(demo.hasRoute({ method: 'POST', url })).toBe(false)
+    }
+    for (const url of ['/auth/otp/send', '/auth/otp/verify', '/barbers/invite', '/invite/:token/accept']) {
+      expect(demo.hasRoute({ method: 'POST', url })).toBe(true)
+    }
+  } finally {
+    vi.unstubAllEnvs()
+    await demo.close()
+  }
+})
+
 describe('POST /auth/register', () => {
   beforeEach(() => vi.clearAllMocks())
 
