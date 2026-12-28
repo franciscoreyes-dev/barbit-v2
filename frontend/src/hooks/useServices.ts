@@ -22,7 +22,7 @@ export function useAddService(barberId: string) {
   return useMutation({
     mutationFn: (data: { name: string; duration_minutes: number; price?: number; service_catalog_id?: string }) =>
       api.post(`/barbers/${barberId}/services`, data).then(r => r.data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['barbers', barberId, 'services'] }),
+    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['barbers', barberId] }), qc.invalidateQueries({ queryKey: ['shops'] })]),
   })
 }
 
@@ -31,7 +31,7 @@ export function useUpdateService(barberId: string) {
   return useMutation({
     mutationFn: ({ serviceId, ...data }: { serviceId: string; name?: string; duration_minutes?: number; price?: number }) =>
       api.patch(`/barbers/${barberId}/services/${serviceId}`, data).then(r => r.data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['barbers', barberId, 'services'] }),
+    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['barbers', barberId] }), qc.invalidateQueries({ queryKey: ['shops'] })]),
   })
 }
 
@@ -40,7 +40,7 @@ export function useDeleteService(barberId: string) {
   return useMutation({
     mutationFn: (serviceId: string) =>
       api.delete(`/barbers/${barberId}/services/${serviceId}`).then(r => r.data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['barbers', barberId, 'services'] }),
+    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['barbers', barberId] }), qc.invalidateQueries({ queryKey: ['shops'] })]),
   })
 }
 
@@ -49,7 +49,7 @@ export function useReactivateService(barberId: string) {
   return useMutation({
     mutationFn: (serviceId: string) =>
       api.post(`/barbers/${barberId}/services/${serviceId}/reactivate`).then(r => r.data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['barbers', barberId, 'services'] }),
+    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['barbers', barberId] }), qc.invalidateQueries({ queryKey: ['shops'] })]),
   })
 }
 
@@ -58,6 +58,6 @@ export function useHardDeleteService(barberId: string) {
   return useMutation({
     mutationFn: (serviceId: string) =>
       api.delete(`/barbers/${barberId}/services/${serviceId}/permanent`).then(r => r.data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['barbers', barberId, 'services'] }),
+    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['barbers', barberId] }), qc.invalidateQueries({ queryKey: ['shops'] })]),
   })
 }

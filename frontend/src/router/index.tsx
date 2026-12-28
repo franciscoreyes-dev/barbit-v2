@@ -1,9 +1,12 @@
 import { createBrowserRouter, Navigate, Outlet } from 'react-router-dom'
+import { Showroom, DemoFrame } from '@/App'
+import { isDemo } from '@/lib/demo'
 import { lazy } from 'react'
 import { getStoredUser } from '@/lib/auth'
 import OwnerLayout from '@/components/layout/OwnerLayout'
 import BarberLayout from '@/components/layout/BarberLayout'
 
+const MyAppointmentsView = lazy(() => import('@/views/public/MyAppointmentsView'))
 const HomeView = lazy(() => import('@/views/public/HomeView'))
 const ShopView = lazy(() => import('@/views/public/ShopView'))
 const BookingView = lazy(() => import('@/views/public/BookingView'))
@@ -22,6 +25,7 @@ const ScheduleView = lazy(() => import('@/views/barber/ScheduleView'))
 
 function RequireOwner() {
   const user = getStoredUser()
+  if (!user && isDemo) return <Navigate to="/" replace />
   if (!user) return <Navigate to={`/auth/login?redirect=${encodeURIComponent(window.location.pathname)}`} replace />
   if (user.role !== 'owner') return <Navigate to="/auth/login" replace />
   return <Outlet />
@@ -29,18 +33,23 @@ function RequireOwner() {
 
 function RequireBarber() {
   const user = getStoredUser()
+  if (!user && isDemo) return <Navigate to="/" replace />
   if (!user) return <Navigate to={`/auth/login?redirect=${encodeURIComponent(window.location.pathname)}`} replace />
   if (user.role !== 'barber') return <Navigate to="/auth/login" replace />
   return <Outlet />
 }
 
-export const router = createBrowserRouter([
-  { path: '/', element: <HomeView /> },
+export const router = createBrowserRouter([{
+  element: isDemo ? <DemoFrame /> : <Outlet />,
+  children: [
+  { path: '/', element: isDemo ? <Showroom /> : <HomeView /> },
+  { path: '/explore', element: <HomeView /> },
+  { path: '/mine', element: <MyAppointmentsView /> },
   { path: '/shop/:slug', element: <ShopView /> },
   { path: '/book/:barberId', element: <BookingView /> },
   { path: '/book/:barberId/confirm', element: <OtpView /> },
-  { path: '/auth/login', element: <LoginView /> },
-  { path: '/auth/register', element: <RegisterView /> },
+  { path: '/auth/login', element: isDemo ? <Navigate to="/" replace /> : <LoginView /> },
+  { path: '/auth/register', element: isDemo ? <Navigate to="/" replace /> : <RegisterView /> },
   { path: '/invite/:token', element: <InviteView /> },
   {
     path: '/owner',
@@ -68,4 +77,5 @@ export const router = createBrowserRouter([
       ],
     }],
   },
-])
+  { path: '*', element: <Navigate to="/" replace /> },
+]}])

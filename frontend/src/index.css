@@ -2,6 +2,64 @@
 
 /* safelist: border-blue-500 border-emerald-500 border-violet-500 border-amber-500 border-rose-500 border-cyan-500 border-orange-500 border-indigo-500 border-teal-500 border-pink-500 bg-blue-100 bg-emerald-100 bg-violet-100 bg-amber-100 bg-rose-100 bg-cyan-100 bg-orange-100 bg-indigo-100 bg-teal-100 bg-pink-100 text-blue-700 text-emerald-700 text-violet-700 text-amber-700 text-rose-700 text-cyan-700 text-orange-700 text-indigo-700 text-teal-700 text-pink-700 */
 
+@theme {
+  --color-blue-50:#eef6f1; --color-blue-100:#deeee5; --color-blue-200:#bfdfce;
+  --color-blue-300:#99c9b0; --color-blue-400:#5f9a7f; --color-blue-500:#35745b;
+  --color-blue-600:#205341; --color-blue-700:#183e33; --color-blue-800:#12372b;
+  --color-blue-900:#0e3027; --color-blue-950:#102921;
+  --color-slate-50:#f8f7f1; --color-slate-100:#f0f0eb; --color-slate-200:#dfe3dd;
+  --color-slate-300:#c8d0ca; --color-slate-400:#66766e; --color-slate-500:#52665e;
+  --color-slate-600:#455952; --color-slate-700:#31473e; --color-slate-800:#1f382f;
+  --color-slate-900:#152f26; --color-slate-950:#0c211a;
+  --font-serif: 'Fraunces Variable', Georgia, serif;
+}
+
+@layer base {
+  body { background:#f8f7f1; color:#183e33; }
+  h1, h2 { font-family:var(--font-serif); letter-spacing:-.025em; }
+  button:enabled {cursor:pointer}
+  button:disabled {cursor:wait}
+}
+.demo-head,.tools,.demo-head nav,.wordmark,.demo-head button,.role-list button,.role-icon {display:flex;align-items:center}
+.demo-head {min-height:76px;padding:12px max(5%, (100% - 1240px)/2);justify-content:space-between;border-bottom:1px solid #163b2b19;gap:12px;flex-wrap:wrap}
+.wordmark {font:600 30px/1 var(--font-serif);letter-spacing:-1.6px;gap:9px}
+.demo-head button {justify-content:center;min-height:38px;min-width:38px;gap:7px;border-radius:20px;font-size:13px;font-weight:700;padding:0 12px}
+.demo-head button:hover {background:#e6e9df}
+.demo-head nav {background:#eaece5;border-radius:24px;padding:3px}
+.demo-head button[aria-pressed=true] {background:#193e34;color:white}
+.tools>button:last-child {border:1px solid #ced4ca}
+.showroom {display:grid;grid-template-columns:1fr 1fr;align-items:center;width:min(1100px,90%);min-height:calc(100svh - 76px);margin:auto;gap:8%;padding:48px 0}
+.shop-art img {border-radius:50% 50% 16px 16px;width:100%;outline:1px solid #b59773;outline-offset:7px}
+.kicker {color:#a84929;text-transform:uppercase;letter-spacing:.18em;font-size:12px;font-weight:800;display:flex;align-items:center;gap:12px}
+.kicker:before {content:'';width:32px;height:2px;background:currentColor}
+.showroom h1 {font-size:clamp(38px,4.4vw,62px);line-height:1.04;font-weight:520;letter-spacing:-.055em;margin:16px 0}
+.intro {color:#52665e;line-height:1.6;max-width:44ch}
+.role-list {display:grid;gap:10px;margin-top:27px}
+.role-list button {text-align:left;gap:16px;padding:16px 20px;border:1px solid #dcded4;border-radius:15px;background:#fffefa;transition:.18s}
+.role-icon {justify-content:center;width:44px;height:44px;background:#ebf0e9;border-radius:12px;flex:none}
+.role-list strong,.role-list small {display:block}
+.role-list strong {font-size:18px;font-weight:750;letter-spacing:-.03em}
+.role-list small {color:#52665e;font-size:13px}
+.role-list button>svg {margin-left:auto;flex:none}
+.role-list button:hover,.role-list button:focus-visible {border-color:#204b3e;background:#edf2eb;transform:translateX(3px)}
+@media(max-width:850px){
+  .showroom {grid-template-columns:36% 1fr;gap:6%}
+  .demo-head {padding:10px 4%}
+  .demo-head nav {order:3;flex:1 0 100%}
+  .demo-head nav button {flex:1}
+}
+@media(max-width:680px){
+  .showroom {grid-template-columns:1fr;gap:24px;padding:24px 0;align-content:start}
+  .shop-art img {height:clamp(110px,35vw,180px);object-fit:cover;object-position:50% 45%;border-radius:14px;outline:none}
+  .intro {font-size:14px}
+  .showroom h1 {margin:10px 0}
+  .role-list {margin-top:20px}
+  .role-list button {padding:12px;gap:10px}
+  .role-list small {font-size:12px}
+  .wordmark {font-size:24px}
+  .demo-head button {padding:0 9px}
+}
+
 /* Custom easing curves */
 :root {
   --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
@@ -10,14 +68,14 @@
 
 /* Custom font */
 body {
-  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-family: 'Manrope Variable', system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
 /* Global focus-visible indicator for keyboard navigation */
 *:focus-visible {
-  outline: 2px solid #2563eb;
+  outline: 2px solid #b64d26;
   outline-offset: 2px;
 }
 

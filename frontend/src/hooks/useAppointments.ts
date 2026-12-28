@@ -1,14 +1,15 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import api from '@/lib/api'
+import { decodeJwt } from '@/lib/auth'
 import type { ApiAppointment, ApiBarberAppointment, ApiShopAppointment } from '@/types'
+
+const customerAuth = (token: string | null) => ({ headers: { Authorization: 'Bearer ' + token } })
+export const mineKey = (token: string | null) => ['appointments', 'mine', decodeJwt(token ?? '')?.customerId]
 
 export function useMyAppointments(customerToken: string | null) {
   return useQuery({
-    queryKey: ['appointments', 'mine', customerToken],
-    queryFn: () =>
-      api.get<ApiAppointment[]>('/appointments/mine', {
-        headers: { Authorization: `Bearer ${customerToken}` },
-      }).then(r => r.data),
+    queryKey: mineKey(customerToken),
+    queryFn: () => api.get<ApiAppointment[]>('/appointments/mine', customerAuth(customerToken)).then(r => r.data),
     enabled: !!customerToken,
   })
 }
@@ -16,9 +17,7 @@ export function useMyAppointments(customerToken: string | null) {
 export function useBarberAppointments(barberId: string, date: string) {
   return useQuery({
     queryKey: ['barbers', barberId, 'appointments', date],
-    queryFn: () =>
-      api.get<ApiBarberAppointment[]>(`/barbers/${barberId}/appointments`, { params: { date } })
-        .then(r => r.data),
+    queryFn: () => api.get<ApiBarberAppointment[]>(`/barbers/${barberId}/appointments`, { params: { date } }).then(r => r.data),
     enabled: !!barberId && !!date,
   })
 }
@@ -26,50 +25,36 @@ export function useBarberAppointments(barberId: string, date: string) {
 export function useShopAppointments(shopId: string, date: string) {
   return useQuery({
     queryKey: ['shops', shopId, 'appointments', date],
-    queryFn: () =>
-      api.get<ApiShopAppointment[]>(`/shops/${shopId}/appointments`, { params: { date } })
-        .then(r => r.data),
+    queryFn: () => api.get<ApiShopAppointment[]>(`/shops/${shopId}/appointments`, { params: { date } }).then(r => r.data),
     enabled: !!shopId && !!date,
   })
+}
+
+function useRefreshBookings() {
+  const qc = useQueryClient()
+  return () => Promise.all(['appointments', 'barbers', 'shops'].map(key =>
+    qc.invalidateQueries({ queryKey: [key] })))
 }
 
 export function useCreateAppointment(customerToken: string | null) {
   return useMutation({
     mutationFn: (data: { barberId: string; serviceId: string; startTime: string }) =>
-      api.post<{ id: string; start_time: string; end_time: string }>('/appointments', data, {
-        headers: { Authorization: `Bearer ${customerToken}` },
-      }).then(r => r.data),
+      api.post<{ id: string; start_time: string; end_time: string }>('/appointments', data, customerAuth(customerToken)).then(r => r.data),
+    onSettled: useRefreshBookings(),
   })
 }
 
 export function useCancelAppointment(customerToken: string | null) {
-  const qc = useQueryClient()
   return useMutation({
-    mutationFn: (id: string) => api.delete(`/appointments/${id}`, { headers: { Authorization: `Bearer ${customerToken}` } }).then(r => r.data),
-    onMutate: async (id: string) => {
-      await qc.cancelQueries({ queryKey: ['appointments', 'mine', customerToken] })
-      const prev = qc.getQueryData<ApiAppointment[]>(['appointments', 'mine', customerToken])
-      qc.setQueryData<ApiAppointment[]>(['appointments', 'mine', customerToken], old =>
-        old?.map(a => a.id === id ? { ...a, status: 'cancelled' as const } : a) ?? []
-      )
-      return { prev }
-    },
-    onError: (_err, _id, ctx) => {
-      if (ctx?.prev) qc.setQueryData(['appointments', 'mine', customerToken], ctx.prev)
-    },
-    onSettled: () => qc.invalidateQueries({ queryKey: ['appointments', 'mine', customerToken] }),
+    mutationFn: (id: string) => api.delete(`/appointments/${id}`, customerAuth(customerToken)).then(r => r.data),
+    onSettled: useRefreshBookings(),
   })
 }
 
 export function useUpdateAppointmentStatus() {
-  const qc = useQueryClient()
   return useMutation({
     mutationFn: ({ id, status }: { id: string; status: 'completed' | 'no_show' }) =>
       api.patch(`/appointments/${id}/status`, { status }).then(r => r.data),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['appointments'] })
-      qc.invalidateQueries({ queryKey: ['barbers'] })
-      qc.invalidateQueries({ queryKey: ['shops'] })
-    },
+    onSettled: useRefreshBookings(),
   })
 }

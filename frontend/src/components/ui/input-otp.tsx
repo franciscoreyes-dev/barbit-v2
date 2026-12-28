@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n'
 import { useRef, useCallback, type ClipboardEvent, type KeyboardEvent, type ChangeEvent } from 'react'
 
 interface InputOTPProps {
@@ -71,8 +72,8 @@ export function InputOTP({ value, onChange, length = 6 }: InputOTPProps) {
             onPaste={e => handlePaste(i, e)}
             onFocus={e => e.target.select()}
             autoComplete={i === 0 ? 'one-time-code' : 'off'}
-            aria-label={`Digito ${i + 1} di ${length}`}
-            className="w-12 h-14 text-center text-2xl font-semibold rounded-lg border border-slate-300 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition-all duration-150"
+            aria-label={t(`Digit ${i + 1} of ${length}`, `Cifra ${i + 1} di ${length}`)}
+            className="w-12 min-w-0 h-14 text-center text-2xl font-semibold rounded-lg border border-slate-300 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition-all duration-150"
           />
         </span>
       ))}

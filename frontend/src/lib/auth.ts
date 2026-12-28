@@ -1,32 +1,35 @@
 import type { User } from '@/types'
+import { isDemo } from './demo'
 
-function base64UrlDecode(str: string): string {
-  const padded = str.replace(/-/g, '+').replace(/_/g, '/') + '=='.slice((str.length + 2) % 3)
-  return atob(padded)
+export function staffToken() {
+  return isDemo ? sessionStorage.getItem('staff') : localStorage.getItem('barbit_token')
+}
+
+export function saveStaff(token: string) {
+  if (isDemo) sessionStorage.setItem('staff', token)
+  else localStorage.setItem('barbit_token', token)
 }
 
 export function decodeJwt(token: string): Record<string, unknown> | null {
   try {
-    const [, payload] = token.split('.')
-    return JSON.parse(base64UrlDecode(payload))
+    const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
+    return JSON.parse(atob(payload.padEnd(Math.ceil(payload.length / 4) * 4, '=')))
   } catch {
     return null
   }
 }
 
 export function getStoredUser(): User | null {
-  const token = localStorage.getItem('barbit_token')
-  if (!token) return null
-  const payload = decodeJwt(token)
-  if (!payload || !('userId' in payload)) return null
-  const exp = payload.exp as number
-  if (Date.now() / 1000 > exp) {
-    localStorage.removeItem('barbit_token')
+  const payload = decodeJwt(staffToken() ?? '')
+  if (!payload || !payload.userId || !payload.shopId || !['owner','barber'].includes(String(payload.role))) return null
+  if (!(Number(payload.exp) > Date.now() / 1000)) {
+    logout()
     return null
   }
   return payload as unknown as User
 }
 
-export function logout(): void {
-  localStorage.removeItem('barbit_token')
+export function logout() {
+  if (isDemo) sessionStorage.removeItem('staff')
+  else localStorage.removeItem('barbit_token')
 }

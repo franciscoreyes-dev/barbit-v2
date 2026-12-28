@@ -1,6 +1,6 @@
 import { isDemo } from './demo'
 
-export const lang = localStorage.getItem('language') ?? (isDemo ? 'en' : 'it')
+export const lang = isDemo ? (localStorage.getItem('language') ?? 'en') : 'it'
 export const locale = lang === 'en' ? 'en-GB' : 'it-IT'
 export const t = (en: string, it: string) => lang === 'en' ? en : it
 export function shopDay(timeZone: string, date = new Date()) {

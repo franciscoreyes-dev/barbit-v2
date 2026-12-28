@@ -1,4 +1,5 @@
 import { useEffect, useRef, useCallback } from 'react'
+import { t } from '@/lib/i18n'
 import { Button } from './button'
 
 interface ConfirmDialogProps {
@@ -11,7 +12,7 @@ interface ConfirmDialogProps {
   variant?: 'destructive' | 'default'
 }
 
-export function ConfirmDialog({ open, onConfirm, onCancel, title, description, confirmLabel = 'Conferma', variant = 'default' }: ConfirmDialogProps) {
+export function ConfirmDialog({ open, onConfirm, onCancel, title, description, confirmLabel = t('Confirm', 'Conferma'), variant = 'default' }: ConfirmDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const cancelRef = useRef<HTMLButtonElement>(null)
 
@@ -47,7 +48,7 @@ export function ConfirmDialog({ open, onConfirm, onCancel, title, description, c
       <div className="flex gap-2 justify-end">
         <button ref={cancelRef} onClick={onCancel}
           className="inline-flex items-center justify-center rounded-md text-sm font-medium h-10 px-4 py-2 border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition-all duration-150 min-h-[44px]">
-          Annulla
+          {t("Cancel", "Annulla")}
         </button>
         <Button variant={variant} onClick={onConfirm} className="min-h-[44px]">{confirmLabel}</Button>
       </div>

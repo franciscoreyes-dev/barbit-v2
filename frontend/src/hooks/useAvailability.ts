@@ -15,7 +15,7 @@ export function useUpsertSchedule(barberId: string) {
   return useMutation({
     mutationFn: (days: ApiScheduleDay[]) =>
       api.put(`/barbers/${barberId}/schedule`, { days }).then(r => r.data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['barbers', barberId, 'schedule'] }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['barbers', barberId] }),
   })
 }
 
@@ -34,7 +34,7 @@ export function useAddException(barberId: string) {
   return useMutation({
     mutationFn: (data: Omit<ApiException, 'id'>) =>
       api.post(`/barbers/${barberId}/exceptions`, data).then(r => r.data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['barbers', barberId, 'exceptions'] }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['barbers', barberId] }),
   })
 }
 
@@ -43,6 +43,6 @@ export function useDeleteException(barberId: string) {
   return useMutation({
     mutationFn: (date: string) =>
       api.delete(`/barbers/${barberId}/exceptions/${date}`).then(r => r.data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['barbers', barberId, 'exceptions'] }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['barbers', barberId] }),
   })
 }

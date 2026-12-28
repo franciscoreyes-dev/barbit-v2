@@ -1,4 +1,5 @@
 import { Component, type ReactNode } from 'react'
+import { t } from '@/lib/i18n'
 import { Button } from '@/components/ui/button'
 
 interface Props { children: ReactNode }
@@ -15,12 +16,12 @@ export class ErrorBoundary extends Component<Props, State> {
     if (this.state.hasError) {
       return (
         <div className="min-h-[200px] flex flex-col items-center justify-center p-6 text-center" role="alert">
-          <p className="text-slate-900 font-semibold mb-2">Qualcosa è andato storto</p>
+          <p className="text-slate-900 font-semibold mb-2">{t('Something went wrong', 'Qualcosa è andato storto')}</p>
           <p className="text-slate-500 text-sm mb-4">
-            {this.state.error?.message || 'Errore imprevisto nel caricamento.'}
+            {t('Please reload this view.', 'Ricarica la pagina.')}
           </p>
           <Button onClick={() => this.setState({ hasError: false, error: null })}>
-            Riprova
+            {t('Retry', 'Riprova')}
           </Button>
         </div>
       )

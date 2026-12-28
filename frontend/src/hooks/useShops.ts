@@ -61,6 +61,6 @@ export function useUpdateShop(shopId: string) {
   return useMutation({
     mutationFn: (data: Partial<Pick<ApiShop, 'name' | 'address' | 'city' | 'phone' | 'email' | 'timezone'>>) =>
       api.patch(`/shops/${shopId}`, data).then(r => r.data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['shops', 'mine'] }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['shops'] }),
   })
 }
