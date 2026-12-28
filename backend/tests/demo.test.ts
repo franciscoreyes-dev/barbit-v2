@@ -6,6 +6,7 @@ import { cleanupSessions } from '../src/demo/sessions'
 import { AppError } from '../src/lib/errors'
 import { requireAuth } from '../src/lib/require-auth'
 import { requireCustomer } from '../src/lib/require-customer'
+import { barberRoutes } from '../src/routes/barbers'
 import { sendConfirmation, sendInvitation, sendOtpMessage, sendReminder } from '../src/services/notifications'
 import { startReminderJob } from '../src/jobs/reminders'
 
@@ -15,6 +16,7 @@ vi.mock('twilio', () => ({ default: twilio }))
 vi.mock('resend', () => ({ Resend: resend }))
 
 const inboxes = new Map<string, unknown[]>()
+const inactive = new Set<string>()
 const release = vi.fn()
 let database = 'barbit_demo_test'
 
@@ -34,6 +36,16 @@ function mockClient() {
       if (sql.startsWith('CREATE SCHEMA')) inboxes.set(sql.split('"')[1], [])
       if (sql.startsWith('DROP SCHEMA')) inboxes.delete(sql.split('"')[1])
       if (sql.startsWith('SET LOCAL search_path')) schema = sql.split('"')[1]
+      if (sql.includes('SELECT 1 FROM users u')) {
+        const [user, shop, role] = values
+        const allowed = shop === schema && user === role && (role === 'owner' || !inactive.has(schema))
+        return { rows: allowed ? [{}] : [] }
+      }
+      if (sql.includes('FROM barbers WHERE id = $1')) {
+        return { rows: [{ id: 'chair', user_id: 'barber', shop_id: schema, is_active: !inactive.has(schema) }] }
+      }
+      if (sql.startsWith('UPDATE barbers SET is_active = false')) inactive.add(schema)
+      if (sql.startsWith('UPDATE barbers SET is_active = $1') && values[0]) inactive.delete(schema)
       if (sql.includes('AS "shopId"')) {
         return { rows: [{
           shopId: schema, barberId: 'chair', slug: 'officina-barber', timezone: 'Europe/Rome',
@@ -57,6 +69,7 @@ function buildApp() {
   })
   app.get('/health', async () => ({ status: 'ok' }))
   registerDemo(app)
+  app.register(barberRoutes)
   app.register(async routes => {
     routes.get('/staff', { preHandler: requireAuth }, async request => request.user)
     routes.get('/customer', { preHandler: requireCustomer }, async request => request.customer)
@@ -101,6 +114,7 @@ beforeEach(() => {
   database = 'barbit_demo_test'
   connect.mockImplementation(mockClient)
   inboxes.clear()
+  inactive.clear()
   app = buildApp()
 })
 afterEach(async () => {
@@ -153,6 +167,22 @@ describe('demo isolation', () => {
     expect((await inbox(a.sessionId)).json()).toEqual({ code: 'DEMO_EXPIRED' })
     expect((await staff(fresh.sessionId, a.token)).statusCode).toBe(401)
     expect((await staff(b.sessionId, b.token)).statusCode).toBe(200)
+  })
+
+  it('rejects a deactivated barber bearer and lets the owner restore the profile', async () => {
+    const barber = await session('barber')
+    const owner = await session('owner', barber.sessionId)
+    const url = '/barbers/' + barber.barberId
+    const staff = () => app.inject({ method: 'GET', url: '/staff', headers: headers(barber.sessionId, barber.token) })
+    const disabled = await app.inject({ method: 'DELETE', url, headers: headers(owner.sessionId, owner.token) })
+    expect(disabled.statusCode).toBe(204)
+    expect((await staff()).statusCode).toBe(401)
+    const returningOwner = await session('owner', barber.sessionId)
+    const restored = await app.inject({
+      method: 'PATCH', url, headers: headers(owner.sessionId, returningOwner.token), payload: { is_active: true },
+    })
+    expect(restored.statusCode).toBe(204)
+    expect((await staff()).statusCode).toBe(200)
   })
 
   it('isolates concurrent transactions and all four notification kinds, newest first', async () => {
