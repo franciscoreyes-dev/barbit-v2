@@ -10,11 +10,13 @@ import {
 } from '../services/appointment'
 import { requireAuth, requireOwner } from '../lib/require-auth'
 import { requireCustomer } from '../lib/require-customer'
+import { appointmentTime, shopDate } from '../lib/time'
 
+const id = z.string().uuid()
 const createSchema = z.object({
   barberId: z.string().uuid(),
   serviceId: z.string().uuid(),
-  startTime: z.string().datetime(),
+  startTime: appointmentTime,
 })
 
 const updateStatusSchema = z.object({
@@ -24,17 +26,18 @@ const updateStatusSchema = z.object({
 export async function appointmentRoutes(app: FastifyInstance) {
   app.post('/appointments', { preHandler: requireCustomer }, async (req, reply) => {
     const parsed = createSchema.safeParse(req.body)
-    if (!parsed.success) return reply.code(422).send({ code: 'VALIDATION_ERROR', errors: parsed.error.flatten() })
+    if (!parsed.success) return reply.code(422).send({ code: 'VALIDATION_ERROR' })
     const result = await createAppointment(parsed.data, req.customer!)
     return reply.code(201).send(result)
   })
 
   app.get('/appointments/mine', { preHandler: requireCustomer }, async (req, reply) => {
-    return reply.send(await getCustomerAppointments(req.customer!.customerId))
+    return reply.send(await getCustomerAppointments(req.customer!))
   })
 
   app.delete<{ Params: { id: string } }>('/appointments/:id', { preHandler: requireCustomer }, async (req, reply) => {
-    await cancelAppointment(req.params.id, req.customer!.customerId)
+    if (!id.safeParse(req.params.id).success) return reply.code(422).send({ code: 'VALIDATION_ERROR' })
+    await cancelAppointment(req.params.id, req.customer!)
     return reply.code(204).send()
   })
 
@@ -42,9 +45,11 @@ export async function appointmentRoutes(app: FastifyInstance) {
     '/barbers/:id/appointments',
     { preHandler: requireAuth },
     async (req, reply) => {
-      const date = req.query.date
-      if (!date) return reply.code(422).send({ code: 'VALIDATION_ERROR', message: 'date is required' })
-      return reply.send(await getBarberAppointments(req.params.id, date, req.user!))
+      const date = shopDate.safeParse(req.query.date)
+      if (!id.safeParse(req.params.id).success || !date.success) {
+        return reply.code(422).send({ code: 'VALIDATION_ERROR' })
+      }
+      return reply.send(await getBarberAppointments(req.params.id, date.data, req.user!))
     }
   )
 
@@ -52,9 +57,11 @@ export async function appointmentRoutes(app: FastifyInstance) {
     '/shops/:id/appointments',
     { preHandler: requireOwner },
     async (req, reply) => {
-      const date = req.query.date
-      if (!date) return reply.code(422).send({ code: 'VALIDATION_ERROR', message: 'date is required' })
-      return reply.send(await getShopAppointments(req.params.id, date, req.user!))
+      const date = shopDate.safeParse(req.query.date)
+      if (!id.safeParse(req.params.id).success || !date.success) {
+        return reply.code(422).send({ code: 'VALIDATION_ERROR' })
+      }
+      return reply.send(await getShopAppointments(req.params.id, date.data, req.user!))
     }
   )
 
@@ -63,7 +70,9 @@ export async function appointmentRoutes(app: FastifyInstance) {
     { preHandler: requireAuth },
     async (req, reply) => {
       const parsed = updateStatusSchema.safeParse(req.body)
-      if (!parsed.success) return reply.code(422).send({ code: 'VALIDATION_ERROR', errors: parsed.error.flatten() })
+      if (!id.safeParse(req.params.id).success || !parsed.success) {
+        return reply.code(422).send({ code: 'VALIDATION_ERROR' })
+      }
       await updateAppointmentStatus(req.params.id, parsed.data.status, req.user!)
       return reply.code(204).send()
     }
