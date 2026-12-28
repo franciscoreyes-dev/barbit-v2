@@ -1,114 +1,81 @@
+import { useEffect, useState } from 'react'
+import { Check, Phone, UserX } from 'lucide-react'
 import { useUpdateAppointmentStatus } from '@/hooks/useAppointments'
-import { Button } from '@/components/ui/button'
-import { BarberAvatar, getBarberColor } from '@/components/ui/barber-avatar'
-import { PhoneIcon } from '@/components/icons/PhoneIcon'
-import { Check, UserX } from 'lucide-react'
-import { format } from 'date-fns'
-import type { ApiShopAppointment } from '@/types'
+import { useStaffShop } from '@/components/layout/StaffLayout'
+import { euros, Failure } from '@/components/layout/StaffUI'
+import { shopTime, t } from '@/lib/i18n'
+import type { ApiBarberAppointment, ApiShopAppointment } from '@/types'
+import { canRecordOutcome } from './calendar'
 
-const STATUS_LABEL: Record<ApiShopAppointment['status'], string> = {
-  confirmed: 'Confermato',
-  cancelled: 'Cancellato',
-  completed: 'Completato',
-  no_show: 'No-show',
+const statusLabels = {
+  confirmed: t('Confirmed', 'Confermato'),
+  cancelled: t('Cancelled', 'Annullato'),
+  completed: t('Completed', 'Completato'),
+  no_show: t('No-show', 'Assente'),
 }
 
-export function AppointmentCard({ appt, compact }: { appt: ApiShopAppointment; compact?: boolean }) {
-  const update = useUpdateAppointmentStatus()
-  const color = getBarberColor(appt.barber_name)
-  const customerDisplay = appt.customer_name || appt.customer_phone
-  const isCompleted = appt.status === 'completed'
-  const isNoShow = appt.status === 'no_show'
+interface Props {
+  appt: ApiBarberAppointment | ApiShopAppointment
+  compact?: boolean
+  refresh: () => void
+}
 
-  if (compact) {
-    return (
-      <article
-        aria-label={`${appt.service_name} con ${customerDisplay} alle ${format(new Date(appt.start_time), 'HH:mm')}`}
-        className={`border-l-[3px] rounded-md bg-white px-2 py-1.5 shadow-sm ${color.border} ${isCompleted || isNoShow ? 'opacity-50' : ''}`}
-      >
-        <div className="flex items-center gap-1.5 mb-0.5">
-          <time dateTime={new Date(appt.start_time).toISOString()} className="text-blue-600 font-mono text-[11px] font-semibold leading-none">{format(new Date(appt.start_time), 'HH:mm')}</time>
-          <span className="text-slate-300 text-[10px]">–</span>
-          <time dateTime={new Date(appt.end_time).toISOString()} className="text-slate-400 font-mono text-[10px] leading-none">{format(new Date(appt.end_time), 'HH:mm')}</time>
-        </div>
-        <p className="text-slate-900 text-[11px] font-medium truncate leading-tight">{customerDisplay}</p>
-        <p className="text-slate-400 text-[10px] truncate leading-tight">{appt.service_name}</p>
-        {(isCompleted || isNoShow) && (
-          <span className={`text-[10px] font-medium ${isCompleted ? 'text-emerald-600' : 'text-red-500'}`}>
-            {STATUS_LABEL[appt.status]}
-          </span>
-        )}
-        {appt.status === 'confirmed' && (
-          <div className="flex gap-1 mt-1">
-            <button
-              onClick={() => update.mutate({ id: appt.id, status: 'completed' })}
-              disabled={update.isPending}
-              aria-label={`Segna completato: ${appt.service_name}`}
-              className="flex items-center justify-center w-6 h-6 rounded bg-emerald-50 text-emerald-600 hover:bg-emerald-100 transition-colors duration-150">
-              <Check className="w-3.5 h-3.5" />
-            </button>
-            <button
-              onClick={() => update.mutate({ id: appt.id, status: 'no_show' })}
-              disabled={update.isPending}
-              aria-label={`Segna no-show: ${appt.service_name}`}
-              className="flex items-center justify-center w-6 h-6 rounded bg-slate-50 text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-colors duration-150">
-              <UserX className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        )}
-      </article>
-    )
+export function AppointmentCard({ appt, compact, refresh }: Props) {
+  const { timezone } = useStaffShop()
+  const update = useUpdateAppointmentStatus()
+  const [now, setNow] = useState(Date.now)
+  const elapsed = canRecordOutcome(appt, now)
+  useEffect(() => {
+    if (appt.status !== 'confirmed' || elapsed) return
+    const delay = Date.parse(appt.end_time) - Date.now()
+    if (!Number.isFinite(delay)) return
+    const timer = window.setTimeout(() => setNow(Date.now()), Math.min(2_147_483_647, Math.max(delay, 1)))
+    return () => window.clearTimeout(timer)
+  }, [appt.end_time, appt.status, elapsed, now])
+
+  const start = shopTime(appt.start_time, timezone)
+  const customer = appt.customer_name || appt.customer_phone
+  const label = `${start} · ${customer} · ${appt.service_name}`
+  const status = update.isSuccess ? update.variables.status : appt.status
+  const record = (status: 'completed' | 'no_show') => {
+    if (canRecordOutcome(appt, Date.now())) update.mutate({ id: appt.id, status }, { onError: () => refresh() })
   }
 
   return (
-    <article
-      aria-label={`${appt.service_name} con ${customerDisplay} alle ${format(new Date(appt.start_time), 'HH:mm')}`}
-      className={`border-l-[3px] rounded-lg bg-white p-3 shadow-sm ${color.border} ${isCompleted || isNoShow ? 'opacity-60' : ''}`}
-    >
-      <div className="flex items-start gap-2.5">
-        <BarberAvatar name={appt.barber_name} size="sm" />
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 mb-0.5">
-            <time dateTime={new Date(appt.start_time).toISOString()} className="text-blue-600 font-mono text-sm font-semibold">{format(new Date(appt.start_time), 'HH:mm')}</time>
-            <span className="text-slate-400 text-xs">–</span>
-            <time dateTime={new Date(appt.end_time).toISOString()} className="text-slate-400 font-mono text-xs">{format(new Date(appt.end_time), 'HH:mm')}</time>
+    <article aria-label={label} className={`min-w-0 rounded-xl border border-slate-200 bg-white ${compact ? 'p-2.5' : 'p-4 sm:p-5'}`}>
+      <div className={compact ? 'space-y-2' : 'flex flex-wrap items-start gap-3'}>
+        <div className={compact ? 'text-xs' : 'flex w-full items-center gap-2 text-sm sm:w-32 sm:flex-col sm:items-start sm:gap-1'}>
+          <div className="font-bold tabular-nums text-blue-700">
+            <time dateTime={appt.start_time}>{start}</time> – <time dateTime={appt.end_time}>{shopTime(appt.end_time, timezone)}</time>
           </div>
-          <p className="text-slate-900 text-sm font-medium truncate">{customerDisplay}</p>
-          <div className="flex items-center gap-2 mt-0.5">
-            <span className="text-slate-500 text-xs truncate">{appt.service_name}</span>
-            {appt.price && <span className="text-blue-600 text-xs font-medium">€{appt.price}</span>}
-          </div>
-          {(isCompleted || isNoShow) && (
-            <span className={`inline-block mt-1 text-xs font-medium ${isCompleted ? 'text-emerald-600' : 'text-red-500'}`}>
-              {STATUS_LABEL[appt.status]}
-            </span>
-          )}
+          <span role="status" className={`inline-block rounded-full px-2 py-1 text-xs font-semibold ${status === 'no_show' ? 'bg-[#fae8df] text-[#913c26]' : status === 'completed' ? 'bg-slate-100 text-slate-700' : 'bg-blue-50 text-blue-700'}`}>
+            {statusLabels[status]}
+          </span>
         </div>
-        <a href={`tel:${appt.customer_phone}`} aria-label={`Chiama ${customerDisplay}`}
-          className="flex items-center justify-center w-9 h-9 rounded-full bg-slate-100 text-slate-500 hover:bg-blue-50 hover:text-blue-600 transition-colors duration-150 shrink-0">
-          <PhoneIcon />
-        </a>
+        <div className={compact ? 'text-xs' : 'min-w-0 flex-1 text-sm'}>
+          <p className="font-bold">{customer}</p>
+          <p className="mt-1 text-slate-600">{appt.service_name}{appt.price != null && ` · ${euros(appt.price)}`}</p>
+          {'barber_name' in appt && <p className="mt-1 font-semibold text-blue-700">{appt.barber_name}</p>}
+          {appt.notes && <p className="mt-1 text-slate-600">{appt.notes}</p>}
+        </div>
+        {!compact && <a href={`tel:${appt.customer_phone}`} aria-label={`${t('Call', 'Chiama')} ${customer}`}
+          className="grid size-11 place-items-center rounded-full bg-slate-50 text-blue-700 hover:bg-blue-50">
+          <Phone size={17} aria-hidden />
+        </a>}
       </div>
-      {appt.status === 'confirmed' && (
-        <div className="flex gap-2 mt-2.5 ml-9">
-          <Button size="sm" variant="outline"
-            onClick={() => update.mutate({ id: appt.id, status: 'completed' })}
-            disabled={update.isPending}
-            aria-label={`Segna completato: ${appt.service_name} alle ${format(new Date(appt.start_time), 'HH:mm')}`}
-            className="flex-1 text-xs text-emerald-700 border-emerald-200 hover:bg-emerald-50">
-            <Check className="w-3.5 h-3.5 mr-1" />
-            Fatto
-          </Button>
-          <Button size="sm" variant="outline"
-            onClick={() => update.mutate({ id: appt.id, status: 'no_show' })}
-            disabled={update.isPending}
-            aria-label={`Segna no-show: ${appt.service_name} alle ${format(new Date(appt.start_time), 'HH:mm')}`}
-            className="flex-1 text-xs">
-            <UserX className="w-3.5 h-3.5 mr-1" />
-            No-show
-          </Button>
+      {elapsed && !update.isSuccess && (
+        <div className={`mt-3 grid gap-2 ${compact ? '' : 'grid-cols-2 sm:ml-auto sm:max-w-xs'}`}>
+          <button onClick={() => record('completed')} disabled={update.isPending}
+            className="flex min-h-11 items-center justify-center gap-1 rounded-lg bg-blue-600 px-1 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60">
+            <Check size={15} aria-hidden />{t('Complete', 'Completa')}
+          </button>
+          <button onClick={() => record('no_show')} disabled={update.isPending}
+            className="flex min-h-11 items-center justify-center gap-1 rounded-lg border border-slate-200 px-1 text-xs font-semibold text-[#913c26] hover:bg-[#fae8df] disabled:opacity-60">
+            <UserX size={15} aria-hidden />{t('No-show', 'Assente')}
+          </button>
         </div>
       )}
+      {update.isError && <Failure>{t('Could not update. Check the latest status and retry.', 'Modifica non riuscita. Controlla lo stato e riprova.')}</Failure>}
     </article>
   )
 }
