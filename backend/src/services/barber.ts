@@ -49,6 +49,7 @@ export async function updateBarber(barberId: string, user: OwnerBarberPayload, d
   if (!barber) throw new AppError('BARBER_NOT_FOUND', 404)
 
   authorizeBarberAccess(barber, user)
+  if (data.is_active !== undefined && user.role !== 'owner') throw new AppError('FORBIDDEN', 403)
 
   const fields = Object.keys(data) as Array<keyof UpdateBarberInput>
   if (fields.length === 0) return

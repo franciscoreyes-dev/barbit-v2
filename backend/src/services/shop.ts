@@ -22,7 +22,7 @@ export interface ShopProfile extends ShopSearchResult {
   phone: string | null
   email: string | null
   timezone: string
-  barbers: Array<{ id: string; name: string; avatar_url: string | null; services: ServiceSummary[] }>
+
 }
 
 export interface UpdateShopInput {
@@ -55,7 +55,7 @@ export async function searchShops(q?: string, city?: string): Promise<ShopSearch
   return res.rows as ShopSearchResult[]
 }
 
-export async function getShopBySlug(slug: string): Promise<{ shop: ShopProfile; barbers: unknown[] }> {
+export async function getShopBySlug(slug: string): Promise<{ shop: ShopProfile; barbers: Array<{id: string; name: string; services: ServiceSummary[]}> }> {
   const shopRes = await db.query(
     `SELECT id, name, slug, city, address, phone, email, timezone FROM shops WHERE slug = $1`,
     [slug]
@@ -65,7 +65,7 @@ export async function getShopBySlug(slug: string): Promise<{ shop: ShopProfile; 
   if (!shop) throw new AppError('SHOP_NOT_FOUND', 404)
 
   const barbersRes = await db.query(
-    `SELECT id, user_id, name, avatar_url, is_active FROM barbers WHERE shop_id = $1 AND is_active = true`,
+    `SELECT id, user_id, name, avatar_url, is_active FROM barbers WHERE shop_id = $1 AND is_active = true ORDER BY created_at, name`,
     [shop.id]
   )
 
@@ -152,127 +152,58 @@ export async function getShopStats(
 ): Promise<ShopStats> {
   if (user.shopId !== shopId) throw new AppError('FORBIDDEN', 403)
 
-  const dateFilter = `AND start_time >= $2::date AND start_time < ($3::date + interval '1 day')`
-  const baseParams: unknown[] = [shopId, from, to]
-  let barberFilter = ''
-  if (barberIds && barberIds.length > 0) {
-    baseParams.push(barberIds)
-    barberFilter = ` AND barber_id = ANY($${baseParams.length}::uuid[])`
-  }
 
-  const statusRes = await db.query(
-    `SELECT status, COUNT(*) AS count FROM appointments
-     WHERE shop_id = $1 ${dateFilter}${barberFilter}
-     GROUP BY status`,
-    baseParams
-  )
-  const statusCounts: Record<string, number> = {}
-  for (const r of statusRes.rows) statusCounts[r.status] = Number(r.count)
-  const totalConfirmed = (statusCounts['confirmed'] ?? 0) + (statusCounts['completed'] ?? 0)
-  const totalCancelled = statusCounts['cancelled'] ?? 0
-  const totalCompleted = statusCounts['completed'] ?? 0
-  const totalNoShow = statusCounts['no_show'] ?? 0
-  const totalNonCancelled = totalConfirmed + totalNoShow
-  const noShowRate = totalNonCancelled > 0 ? Math.round((totalNoShow / totalNonCancelled) * 100) : 0
-
-  const revenueRes = await db.query(
-    `SELECT COALESCE(SUM(bs.price), 0) AS revenue FROM appointments a
-     JOIN barber_services bs ON bs.id = a.barber_service_id
-     WHERE a.shop_id = $1 AND a.status = 'completed' ${dateFilter}${barberFilter.replace('barber_id', 'a.barber_id')}`,
-    baseParams
-  )
-  const revenue = Number(revenueRes.rows[0].revenue)
-
-  const expectedRevenueRes = await db.query(
-    `SELECT COALESCE(SUM(bs.price), 0) AS expected FROM appointments a
-     JOIN barber_services bs ON bs.id = a.barber_service_id
-     WHERE a.shop_id = $1 AND a.status != 'cancelled' ${dateFilter}${barberFilter.replace('barber_id', 'a.barber_id')}`,
-    baseParams
-  )
-  const expectedRevenue = Number(expectedRevenueRes.rows[0].expected)
-
-  const barberCountRes = await db.query(
-    `SELECT COUNT(DISTINCT id) AS cnt FROM barbers WHERE shop_id = $1 AND is_active = true`,
-    [shopId]
-  )
-  const barberCount = Number(barberCountRes.rows[0].cnt) || 1
-  const avgBookingsPerBarber = Math.round((totalNonCancelled / barberCount) * 10) / 10
-
-  const serviceRes = await db.query(
-    `SELECT bs.name, COUNT(*) AS count FROM appointments a
-     JOIN barber_services bs ON bs.id = a.barber_service_id
-     WHERE a.shop_id = $1 AND a.status != 'cancelled' ${dateFilter}${barberFilter.replace('barber_id', 'a.barber_id')}
-     GROUP BY bs.name ORDER BY count DESC LIMIT 1`,
-    baseParams
-  )
-  const mostRequestedService = serviceRes.rows[0]
-    ? { name: serviceRes.rows[0].name, count: Number(serviceRes.rows[0].count) }
-    : null
-
-  const barberRes = await db.query(
-    `SELECT b.name, COUNT(*) AS count FROM appointments a
-     JOIN barbers b ON b.id = a.barber_id
-     WHERE a.shop_id = $1 AND a.status != 'cancelled' ${dateFilter}${barberFilter.replace('barber_id', 'a.barber_id')}
-     GROUP BY b.name ORDER BY count DESC LIMIT 1`,
-    baseParams
-  )
-  const busiestBarber = barberRes.rows[0]
-    ? { name: barberRes.rows[0].name, count: Number(barberRes.rows[0].count) }
-    : null
-
-  const perDayRes = await db.query(
-    `SELECT DATE(start_time AT TIME ZONE 'UTC') AS date, COUNT(*) AS count
-     FROM appointments
-     WHERE shop_id = $1 AND status != 'cancelled' ${dateFilter}${barberFilter}
-     GROUP BY DATE(start_time AT TIME ZONE 'UTC')
-     ORDER BY date`,
-    baseParams
-  )
-  const appointmentsPerDay = perDayRes.rows.map(r => ({
-    date: r.date instanceof Date ? r.date.toISOString().split('T')[0] : String(r.date),
-    count: Number(r.count),
-  }))
-
-  const hoursRes = await db.query(
-    `SELECT EXTRACT(HOUR FROM start_time AT TIME ZONE 'UTC')::int AS hour, COUNT(*) AS count
-     FROM appointments
-     WHERE shop_id = $1 AND status != 'cancelled' ${dateFilter}${barberFilter}
-     GROUP BY hour ORDER BY hour`,
-    baseParams
-  )
-  const busiestHours = hoursRes.rows.map(r => ({ hour: Number(r.hour), count: Number(r.count) }))
-
-  const svcBreakdownRes = await db.query(
-    `SELECT bs.name, COUNT(*) AS count,
-            COALESCE(SUM(CASE WHEN a.status = 'completed' THEN bs.price ELSE 0 END), 0) AS revenue
-     FROM appointments a
-     JOIN barber_services bs ON bs.id = a.barber_service_id
-     WHERE a.shop_id = $1 AND a.status != 'cancelled' ${dateFilter}${barberFilter.replace('barber_id', 'a.barber_id')}
-     GROUP BY bs.name ORDER BY count DESC`,
-    baseParams
-  )
-  const serviceBreakdown = svcBreakdownRes.rows.map(r => ({
-    name: r.name as string, count: Number(r.count), revenue: Number(r.revenue),
-  }))
-
-  const barberBreakdownRes = await db.query(
-    `SELECT b.name, COUNT(*) AS count,
-            COALESCE(SUM(CASE WHEN a.status = 'completed' THEN bs.price ELSE 0 END), 0) AS revenue
-     FROM appointments a
-     JOIN barbers b ON b.id = a.barber_id
-     JOIN barber_services bs ON bs.id = a.barber_service_id
-     WHERE a.shop_id = $1 AND a.status != 'cancelled' ${dateFilter}${barberFilter.replace('barber_id', 'a.barber_id')}
-     GROUP BY b.name ORDER BY count DESC`,
-    baseParams
-  )
-  const barberBreakdown = barberBreakdownRes.rows.map(r => ({
-    name: r.name as string, count: Number(r.count), revenue: Number(r.revenue),
-  }))
-
+  // A single statement gives every breakdown the same snapshot, even during checkout.
+  const result = await db.query(`
+    WITH team AS (
+      SELECT id, name, is_active FROM barbers WHERE shop_id = $1
+        AND ($4::uuid[] IS NULL OR id = ANY($4))
+    ), bookings AS (
+      SELECT a.status, a.service_name, a.barber_id, b.name AS barber,
+        a.start_time AT TIME ZONE coalesce(s.timezone,'Europe/Rome') AS local_time,
+        CASE WHEN status = 'completed' THEN a.service_price END AS earned,
+        CASE WHEN status = 'confirmed' THEN a.service_price END AS forecast
+      FROM appointments a JOIN team b ON a.barber_id = b.id JOIN shops s ON a.shop_id = s.id
+      WHERE s.id = $1
+        AND a.start_time >= ($2::date::timestamp AT TIME ZONE coalesce(s.timezone,'Europe/Rome'))
+        AND a.start_time < (($3::date + 1)::timestamp AT TIME ZONE coalesce(s.timezone,'Europe/Rome'))
+    ), visits AS (
+      SELECT * FROM bookings WHERE status <> 'cancelled'
+    ), services AS (
+      SELECT service_name AS name, count(*) AS count, coalesce(sum(earned),0) AS revenue
+      FROM visits GROUP BY service_name
+    ), staff AS (
+      SELECT barber_id, barber AS name, count(*) AS count, coalesce(sum(earned),0) AS revenue
+      FROM visits GROUP BY barber_id, barber
+    ), days AS (
+      SELECT to_char(local_time,'YYYY-MM-DD') AS date, count(*) AS count FROM visits GROUP BY 1
+    ), hours AS (
+      SELECT extract(hour FROM local_time)::int AS hour, count(*) AS count FROM visits GROUP BY 1
+    )
+    SELECT count(*) FILTER (WHERE status='confirmed')::int AS "totalConfirmed",
+      count(*) FILTER (WHERE status='completed')::int AS "totalCompleted",
+      count(*) FILTER (WHERE status='no_show')::int AS "totalNoShow",
+      count(*) FILTER (WHERE status='cancelled')::int AS "totalCancelled",
+      coalesce(sum(earned),0) AS revenue, coalesce(sum(forecast),0) AS forecast,
+      (SELECT count(*) FROM team WHERE is_active OR id IN (SELECT barber_id FROM visits)) AS team_size,
+      (SELECT json_agg(services ORDER BY count DESC,name) FROM services) AS services,
+      (SELECT json_agg(staff ORDER BY count DESC,name,barber_id) FROM staff) AS staff,
+      (SELECT json_agg(days ORDER BY date) FROM days) AS days,
+      (SELECT json_agg(hours ORDER BY hour) FROM hours) AS hours
+    FROM bookings
+  `, [shopId, from, to, barberIds?.length ? barberIds : null])
+  const row = result.rows[0]
+  const { totalConfirmed, totalCompleted, totalNoShow, totalCancelled } = row
+  const outcomes = totalCompleted + totalNoShow
+  const first = (items: ShopStats['serviceBreakdown'] | null) =>
+    items?.length ? { name: items[0].name, count: items[0].count } : null
   return {
-    totalConfirmed, totalCancelled, totalCompleted, totalNoShow,
-    revenue, expectedRevenue, noShowRate, avgBookingsPerBarber,
-    mostRequestedService, busiestBarber, appointmentsPerDay,
-    busiestHours, serviceBreakdown, barberBreakdown,
+    totalConfirmed, totalCompleted, totalNoShow, totalCancelled,
+    revenue: Number(row.revenue), expectedRevenue: Number(row.forecast),
+    noShowRate: outcomes ? Math.round(totalNoShow * 100 / outcomes) : 0,
+    avgBookingsPerBarber: Math.round(10 * (totalConfirmed + outcomes) / (Number(row.team_size) || 1)) / 10,
+    mostRequestedService: first(row.services), busiestBarber: first(row.staff),
+    appointmentsPerDay: row.days ?? [], busiestHours: row.hours ?? [],
+    serviceBreakdown: row.services ?? [], barberBreakdown: row.staff ?? [],
   }
 }

@@ -1,3 +1,9 @@
+playwright-report/
+test-results/
+.env.*
+!.env.example
+.local/
+
 # Logs
 logs
 *.log

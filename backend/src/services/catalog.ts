@@ -165,10 +165,15 @@ export async function hardDeleteBarberService(
   if (serviceRes.rows.length === 0) throw new AppError('SERVICE_NOT_FOUND', 404)
 
   const apptRes = await db.query(
-    `SELECT id FROM appointments WHERE barber_service_id = $1 AND status IN ('confirmed') LIMIT 1`,
+    `SELECT id FROM appointments WHERE barber_service_id = $1 LIMIT 1`,
     [serviceId]
   )
   if (apptRes.rows.length > 0) throw new AppError('SERVICE_HAS_APPOINTMENTS', 409)
 
-  await db.query(`DELETE FROM barber_services WHERE id = $1`, [serviceId])
+  try {
+    await db.query(`DELETE FROM barber_services WHERE id = $1`, [serviceId])
+  } catch (error) {
+    if ((error as {code?: string}).code === '23503') throw new AppError('SERVICE_HAS_APPOINTMENTS', 409)
+    throw error
+  }
 }

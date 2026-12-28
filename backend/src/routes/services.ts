@@ -4,16 +4,16 @@ import { listCatalog, listBarberServices, addBarberService, updateBarberService,
 import { requireAuth } from '../lib/require-auth'
 
 const addServiceSchema = z.object({
-  name: z.string().min(1),
-  duration_minutes: z.number().int().positive(),
-  price: z.number().positive().optional(),
+  name: z.string().trim().min(1).max(100),
+  duration_minutes: z.number().int().positive().max(1440),
+  price: z.number().positive().max(99999999.99).optional(),
   service_catalog_id: z.string().uuid().optional(),
 })
 
 const updateServiceSchema = z.object({
-  name: z.string().min(1).optional(),
-  duration_minutes: z.number().int().positive().optional(),
-  price: z.number().positive().optional(),
+  name: z.string().trim().min(1).max(100).optional(),
+  duration_minutes: z.number().int().positive().max(1440).optional(),
+  price: z.number().positive().max(99999999.99).optional(),
 })
 
 export async function serviceRoutes(app: FastifyInstance) {

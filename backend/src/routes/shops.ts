@@ -1,7 +1,7 @@
 import { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { searchShops, getShopBySlug, updateShop, getShopById, getShopStats } from '../services/shop'
-import { requireOwner } from '../lib/require-auth'
+import { requireAuth, requireOwner } from '../lib/require-auth'
 import { OwnerBarberPayload } from '../lib/jwt'
 
 const updateShopSchema = z.object({
@@ -10,11 +10,16 @@ const updateShopSchema = z.object({
   city: z.string().min(1).optional(),
   phone: z.string().min(1).optional(),
   email: z.string().email().optional(),
-  timezone: z.string().min(1).optional(),
+  timezone: z.string().max(50).refine(zone => {
+    try {
+      new Intl.DateTimeFormat('en', { timeZone: zone })
+      return zone === 'UTC' || zone.includes('/')
+    } catch { return false }
+  }).optional(),
 })
 
 export async function shopRoutes(app: FastifyInstance) {
-  app.get('/shops/mine', { preHandler: requireOwner }, async (req, reply) => {
+  app.get('/shops/mine', { preHandler: requireAuth }, async (req, reply) => {
     const user = req.user as OwnerBarberPayload
     const shop = await getShopById(user.shopId)
     reply.send(shop)
@@ -36,8 +41,11 @@ export async function shopRoutes(app: FastifyInstance) {
     { preHandler: requireOwner },
     async (req, reply) => {
       const { from, to, barberIds } = req.query
-      if (!from || !to) return reply.code(422).send({ code: 'VALIDATION_ERROR', message: 'from and to are required' })
+      if (!from || !to || !z.string().date().safeParse(from).success || !z.string().date().safeParse(to).success || from > to) return reply.code(422).send({ code: 'VALIDATION_ERROR', message: 'from and to are required' })
       const barberIdList = barberIds ? barberIds.split(',').filter(Boolean) : undefined
+      if (barberIds !== undefined && (!barberIdList?.length || !z.array(z.string().uuid()).safeParse(barberIdList).success)) {
+        return reply.code(422).send({ code: 'VALIDATION_ERROR' })
+      }
       const stats = await getShopStats(req.params.id, from, to, req.user!, barberIdList)
       return reply.send(stats)
     }

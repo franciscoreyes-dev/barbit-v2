@@ -97,8 +97,8 @@ describe('getShopBySlug', () => {
 
     const result = await getShopBySlug('barberino')
 
-    expect(result.id).toBe('shop-1')
-    expect(result.name).toBe('Barberino')
+    expect(result.shop.id).toBe('shop-1')
+    expect(result.shop.name).toBe('Barberino')
     expect(result.barbers).toHaveLength(1)
     expect(result.barbers[0].id).toBe('barber-1')
     expect(result.barbers[0].services).toHaveLength(1)
