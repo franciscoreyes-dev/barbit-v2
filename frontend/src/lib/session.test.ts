@@ -6,11 +6,13 @@ import { shopDay, shopTime } from './i18n'
 import { mineKey } from '../hooks/useAppointments'
 
 const storage = new Map<string,string>()
-vi.stubGlobal('localStorage', {
+const memory = {
   setItem: (key:string, value:string) => storage.set(key,value),
   getItem: (key:string) => storage.get(key),
   removeItem: (key:string) => storage.delete(key),
-})
+}
+vi.stubGlobal('localStorage',memory)
+vi.stubGlobal('sessionStorage',memory)
 function token(payload: object) {
   return 'test.' + btoa(JSON.stringify(payload)).replace(/=+$/, '') + '.test'
 }

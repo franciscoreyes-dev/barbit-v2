@@ -40,9 +40,14 @@ test('v1 empty-slot race, upgrade refusal and GiST enforcement', async () => {
     await a.query("UPDATE appointments SET status='cancelled' WHERE customer_id=$1",[customers[1]])
     for (const file of changes) await a.query(sql(file))
     await assert.rejects(insert(b,1), {code:'23P01'})
+    const shifted = (id, delta) => b.query(`INSERT INTO appointments(shop_id,barber_id,barber_service_id,customer_id,start_time,end_time)
+      VALUES($1,$2,$3,$4,$5::timestamptz + make_interval(mins=>$7),$6::timestamptz + make_interval(mins=>$7))`,
+      [shop,barber,service,id,start,end,delta])
+    await assert.rejects(shifted(customers[1],15), {code:'23P01'})
+    await shifted(customers[1],30)
     await a.query("UPDATE barber_services SET price=400,name='Changed'")
     const rows=(await a.query('SELECT service_name,service_price FROM appointments')).rows
-    assert.deepEqual(rows,[0,1].map(()=>({service_name:'Trim',service_price:'20.00'})))
+    assert.deepEqual(rows,[0,1,2].map(()=>({service_name:'Trim',service_price:'20.00'})))
   } finally {
     for (const c of [a,b]) await c.query('ROLLBACK')
     await a.query('DROP SCHEMA '+schema+' CASCADE')
