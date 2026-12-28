@@ -21,7 +21,7 @@ services:
     environment:
       DATABASE_URL: postgres://postgres@db:5432/barbit_demo
       DEMO_MODE: "true"
-      NOTIFICATIONS: fake
+      NOTIFICATION_TRANSPORT: fake
       FRONTEND_URL: http://127.0.0.1:${BARBIT_PORT:-54173}
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1))"]

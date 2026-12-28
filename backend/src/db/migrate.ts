@@ -1,50 +1,50 @@
 import 'dotenv/config'
-import fs from 'fs'
-import path from 'path'
-import { db } from './pool'
+import fs from 'node:fs'
+import path from 'node:path'
+import { Client } from 'pg'
+import { demoDatabase } from '../demo/context'
 
+// Maintenance runs outside HTTP request scope. Never borrow a visitor connection.
 async function migrate() {
-  await db.query(`
-    CREATE TABLE IF NOT EXISTS _migrations (
+  const demo = process.env.DEMO_MODE === 'true' ? demoDatabase() : undefined
+  if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required')
+  const client = new Client({ connectionString: process.env.DATABASE_URL })
+  await client.connect()
+  try {
+    if (demo && (await client.query('SELECT current_database() AS name')).rows[0].name !== demo) {
+      throw new Error('Demo database mismatch')
+    }
+    await client.query("SET search_path TO public")
+    await client.query('SELECT pg_advisory_lock(43672601)')
+    await client.query(`CREATE TABLE IF NOT EXISTS _migrations (
       filename VARCHAR(255) PRIMARY KEY,
-      ran_at   TIMESTAMPTZ DEFAULT now()
-    )
-  `)
-
-  const dir = path.join(__dirname, 'migrations')
-  const files = fs.readdirSync(dir).filter(f => f.endsWith('.sql')).sort()
-
-  for (const file of files) {
-    const { rows } = await db.query(
-      'SELECT filename FROM _migrations WHERE filename = $1',
-      [file]
-    )
-    if (rows.length > 0) {
-      console.log(`skip: ${file}`)
-      continue
-    }
-
-    const sql = fs.readFileSync(path.join(dir, file), 'utf8')
-    const client = await db.connect()
-    try {
+      ran_at TIMESTAMPTZ DEFAULT now()
+    )`)
+    const dir = path.join(__dirname, 'migrations')
+    const files = fs.readdirSync(dir).filter(f => f.endsWith('.sql')).sort()
+    if (!files.length) throw new Error('Missing migration files')
+    for (const file of files) {
+      const applied = await client.query('SELECT 1 FROM _migrations WHERE filename = $1', [file])
+      if (applied.rowCount) continue
       await client.query('BEGIN')
-      await client.query(sql)
-      await client.query('INSERT INTO _migrations (filename) VALUES ($1)', [file])
-      await client.query('COMMIT')
-      console.log(`ran: ${file}`)
-    } catch (err) {
-      await client.query('ROLLBACK')
-      throw err
-    } finally {
-      client.release()
+      try {
+        await client.query(fs.readFileSync(path.join(dir, file), 'utf8'))
+        await client.query('INSERT INTO _migrations (filename) VALUES ($1)', [file])
+        await client.query('COMMIT')
+        console.log('Applied', file)
+      } catch (error) {
+        await client.query('ROLLBACK')
+        console.error('Migration failed', file)
+        throw error
+      }
     }
+    console.log('Migrations complete')
+  } finally {
+    await client.end()
   }
-
-  await db.end()
-  console.log('migrations complete')
 }
 
-migrate().catch((err) => {
-  console.error(err)
-  process.exit(1)
+migrate().catch(error => {
+  console.error(error.code ?? 'Configuration or connection error', error.constraint ?? '')
+  process.exitCode = 1
 })

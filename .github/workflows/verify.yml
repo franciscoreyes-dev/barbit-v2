@@ -18,7 +18,7 @@ jobs:
           --health-interval 5s --health-timeout 5s --health-retries 12
     env:
       DATABASE_URL: postgres://postgres@127.0.0.1:5432/barbit_demo_ci
-      NOTIFICATIONS: fake
+      NOTIFICATION_TRANSPORT: fake
       VITE_API_URL: http://127.0.0.1:53002
       VITE_DEMO_MODE: "true"
     steps:

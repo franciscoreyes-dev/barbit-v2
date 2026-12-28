@@ -11,7 +11,7 @@ export default defineConfig({
     {
       command: 'node dist/index.js',
       cwd: '../backend',
-      env: { PORT: new URL(api).port, FRONTEND_URL: baseURL, DEMO_MODE:'true', NOTIFICATIONS:'fake' },
+      env: { PORT: new URL(api).port, FRONTEND_URL: baseURL, DEMO_MODE:'true', NOTIFICATION_TRANSPORT:'fake' },
       url: api + '/health',
     },
     { command: 'npm run preview -- --host 127.0.0.1 --port 54173 --strictPort', url: baseURL },
