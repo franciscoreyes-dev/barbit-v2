@@ -1,3 +1,6 @@
+import type { PoolClient } from 'pg'
+import type { Temporal } from '@js-temporal/polyfill'
+import { shopDay, slotStarts } from '../lib/time'
 import { db } from '../db/pool'
 import { AppError } from '../lib/errors'
 import { OwnerBarberPayload } from '../lib/jwt'
@@ -21,17 +24,47 @@ export interface ScheduleException {
 export interface AddExceptionInput {
   date: string
   is_off: boolean
-  start_time?: string
-  end_time?: string
-  reason?: string
+  start_time?: string | null
+  end_time?: string | null
+  reason?: string | null
 }
 
-async function fetchBarber(barberId: string) {
-  const res = await db.query(
-    `SELECT id, user_id, shop_id FROM barbers WHERE id = $1`,
+export async function inTransaction<T>(work: (client: PoolClient) => Promise<T>): Promise<T> {
+  const client = await db.connect()
+  try {
+    await client.query('BEGIN')
+    const result = await work(client)
+    await client.query('COMMIT')
+    return result
+  } catch (error) {
+    await client.query('ROLLBACK')
+    throw error
+  } finally {
+    client.release()
+  }
+}
+
+type Queryable = Pick<PoolClient, 'query'>
+
+export async function getBarber(barberId: string, user?: OwnerBarberPayload, transaction?: PoolClient) {
+  // Always acquire the same parent lock before reading or editing the schedule.
+  // This also covers absent weekly rows and exceptions that do not yet exist.
+  const { rows } = await (transaction ?? db).query<{
+    user_id: string; shop_id: string; timezone: string
+  }>(
+    `SELECT b.user_id, b.shop_id, s.timezone FROM barbers b
+     JOIN shops s ON s.id = b.shop_id
+     WHERE b.id = $1 AND b.is_active = true
+     ${transaction ? 'FOR NO KEY UPDATE OF b FOR SHARE OF s' : ''}`,
     [barberId]
   )
-  return res.rows[0] ?? null
+  const barber = rows[0]
+  if (!barber) throw new AppError('BARBER_NOT_FOUND', 404)
+  if (user) {
+    if (user.shopId !== barber.shop_id) throw new AppError('FORBIDDEN', 403)
+    authorizeBarberAccess(barber, user)
+  }
+  return barber
 }
 
 function stripSeconds(time: string): string {
@@ -55,14 +88,8 @@ export async function upsertSchedule(
   user: OwnerBarberPayload,
   days: ScheduleDay[]
 ): Promise<void> {
-  const barber = await fetchBarber(barberId)
-  if (!barber) throw new AppError('BARBER_NOT_FOUND', 404)
-
-  authorizeBarberAccess(barber, user)
-
-  const client = await db.connect()
-  try {
-    await client.query('BEGIN')
+  await inTransaction(async client => {
+    await getBarber(barberId, user, client)
     await client.query(`DELETE FROM weekly_schedule WHERE barber_id = $1`, [barberId])
     for (const day of days) {
       await client.query(
@@ -70,20 +97,16 @@ export async function upsertSchedule(
         [barberId, day.day_of_week, day.start_time, day.end_time, day.is_working]
       )
     }
-    await client.query('COMMIT')
-  } catch (err) {
-    await client.query('ROLLBACK')
-    throw err
-  } finally {
-    client.release()
-  }
+  })
 }
 
 export async function getExceptions(
   barberId: string,
+  user: OwnerBarberPayload,
   from?: string,
   to?: string
 ): Promise<ScheduleException[]> {
+  await getBarber(barberId, user)
   const conditions: string[] = ['barber_id = $1']
   const params: unknown[] = [barberId]
 
@@ -96,13 +119,16 @@ export async function getExceptions(
     conditions.push(`date <= $${params.length}`)
   }
 
-  const sql = `SELECT date, is_off, start_time, end_time, reason FROM schedule_exceptions WHERE ${conditions.join(' AND ')} ORDER BY date`
-  const res = await db.query(sql, params)
-
-  return res.rows.map((row) => ({
+  const { rows } = await db.query<ScheduleException>(
+    `SELECT to_char(date, 'YYYY-MM-DD') AS date, is_off, start_time, end_time, reason
+     FROM schedule_exceptions WHERE ${conditions.join(' AND ')} ORDER BY date`,
+    params
+  )
+  return rows.map(row => ({
     ...row,
-    date: row.date instanceof Date ? row.date.toISOString().split('T')[0] : row.date,
-  })) as ScheduleException[]
+    start_time: row.start_time && stripSeconds(row.start_time),
+    end_time: row.end_time && stripSeconds(row.end_time),
+  }))
 }
 
 export async function addException(
@@ -110,21 +136,19 @@ export async function addException(
   user: OwnerBarberPayload,
   data: AddExceptionInput
 ): Promise<void> {
-  const barber = await fetchBarber(barberId)
-  if (!barber) throw new AppError('BARBER_NOT_FOUND', 404)
-
-  authorizeBarberAccess(barber, user)
-
-  await db.query(
-    `INSERT INTO schedule_exceptions (barber_id, date, is_off, start_time, end_time, reason)
-     VALUES ($1, $2, $3, $4, $5, $6)
-     ON CONFLICT (barber_id, date) DO UPDATE SET
-       is_off = EXCLUDED.is_off,
-       start_time = EXCLUDED.start_time,
-       end_time = EXCLUDED.end_time,
-       reason = EXCLUDED.reason`,
-    [barberId, data.date, data.is_off, data.start_time ?? null, data.end_time ?? null, data.reason ?? null]
-  )
+  await inTransaction(async client => {
+    await getBarber(barberId, user, client)
+    await client.query(
+      `INSERT INTO schedule_exceptions (barber_id, date, is_off, start_time, end_time, reason)
+       VALUES ($1, $2, $3, $4, $5, $6)
+       ON CONFLICT (barber_id, date) DO UPDATE SET
+         is_off = EXCLUDED.is_off,
+         start_time = EXCLUDED.start_time,
+         end_time = EXCLUDED.end_time,
+         reason = EXCLUDED.reason`,
+      [barberId, data.date, data.is_off, data.start_time ?? null, data.end_time ?? null, data.reason ?? null]
+    )
+  })
 }
 
 export async function deleteException(
@@ -132,20 +156,57 @@ export async function deleteException(
   date: string,
   user: OwnerBarberPayload
 ): Promise<void> {
-  const barber = await fetchBarber(barberId)
-  if (!barber) throw new AppError('BARBER_NOT_FOUND', 404)
-
-  authorizeBarberAccess(barber, user)
-
-  await db.query(
-    `DELETE FROM schedule_exceptions WHERE barber_id = $1 AND date = $2`,
-    [barberId, date]
-  )
+  await inTransaction(async client => {
+    await getBarber(barberId, user, client)
+    await client.query(
+      `DELETE FROM schedule_exceptions WHERE barber_id = $1 AND date = $2`,
+      [barberId, date]
+    )
+  })
 }
 
-function timeToMinutes(time: string): number {
-  const [h, m] = time.split(':').map(Number)
-  return h * 60 + m
+export async function availableStarts(
+  barberId: string, serviceId: string, when: string | Temporal.Instant, timezone: string, transaction?: PoolClient
+) {
+  const source: Queryable = transaction ?? db
+  const { rows: services } = await source.query<{ duration_minutes: number }>(
+    `SELECT duration_minutes FROM barber_services
+     WHERE id = $1 AND barber_id = $2 AND is_active = true ${transaction ? 'FOR SHARE' : ''}`,
+    [serviceId, barberId]
+  )
+  if (!services.length) throw new AppError('SERVICE_NOT_FOUND', 404)
+  const duration = services[0].duration_minutes
+  if (!Number.isInteger(duration) || duration <= 0) throw new AppError('VALIDATION_ERROR', 422)
+
+  const { day, date, weekday, from, until } = shopDay(when, timezone)
+  const { rows: hours } = await source.query<{
+    start_time: string | null; end_time: string | null; is_working: boolean
+  }>(
+    `SELECT start_time, end_time, NOT is_off AS is_working, 1 AS priority
+     FROM schedule_exceptions WHERE barber_id = $1 AND date = $2
+     UNION ALL
+     SELECT start_time, end_time, is_working, 2 AS priority
+     FROM weekly_schedule WHERE barber_id = $1 AND day_of_week = $3
+     ORDER BY priority LIMIT 1`,
+    [barberId, date, weekday]
+  )
+  const hoursToday = hours[0]
+  if (!hoursToday?.is_working || !hoursToday.start_time || !hoursToday.end_time) {
+    return { duration, starts: [] }
+  }
+
+  const { rows: busy } = await source.query<{ start_time: Date; end_time: Date }>(
+    `SELECT start_time, end_time FROM appointments
+     WHERE barber_id = $1 AND status <> 'cancelled'
+       AND start_time < $3 AND end_time > $2`,
+    [barberId, from, until]
+  )
+  const candidates = slotStarts(day, timezone, hoursToday.start_time, hoursToday.end_time, duration)
+  const now = Date.now()
+  const starts = candidates.filter(start => start > now && !busy.some(appt =>
+    start < appt.end_time.getTime() && start + duration * 60_000 > appt.start_time.getTime()
+  ))
+  return { duration, starts }
 }
 
 export async function getAvailableSlots(
@@ -153,53 +214,7 @@ export async function getAvailableSlots(
   date: string,
   serviceId: string
 ): Promise<string[]> {
-  const svcRes = await db.query(
-    `SELECT duration_minutes FROM barber_services WHERE id = $1 AND barber_id = $2 AND is_active = true`,
-    [serviceId, barberId]
-  )
-  const service = svcRes.rows[0]
-  if (!service) throw new AppError('SERVICE_NOT_FOUND', 404)
-  const duration: number = service.duration_minutes
-
-  const dayOfWeek = new Date(date + 'T00:00:00Z').getUTCDay()
-
-  const schedRes = await db.query(
-    `SELECT start_time, end_time, is_working FROM weekly_schedule WHERE barber_id = $1 AND day_of_week = $2`,
-    [barberId, dayOfWeek]
-  )
-  const schedule = schedRes.rows[0]
-  if (!schedule || !schedule.is_working) return []
-
-  const excRes = await db.query(
-    `SELECT is_off, start_time, end_time FROM schedule_exceptions WHERE barber_id = $1 AND date = $2`,
-    [barberId, date]
-  )
-  const exception = excRes.rows[0] ?? null
-  if (exception?.is_off) return []
-
-  const startMin = timeToMinutes(exception?.start_time ?? schedule.start_time)
-  const endMin = timeToMinutes(exception?.end_time ?? schedule.end_time)
-
-  const apptRes = await db.query(
-    `SELECT start_time, end_time FROM appointments
-     WHERE barber_id = $1 AND status != 'cancelled'
-     AND DATE(start_time AT TIME ZONE 'UTC') = $2::date`,
-    [barberId, date]
-  )
-
-  const slots: string[] = []
-  let current = startMin
-  while (current + duration <= endMin) {
-    const slotStart = new Date(
-      `${date}T${String(Math.floor(current / 60)).padStart(2, '0')}:${String(current % 60).padStart(2, '0')}:00Z`
-    )
-    const slotEnd = new Date(slotStart.getTime() + duration * 60 * 1000)
-
-    const overlaps = apptRes.rows.some(
-      (appt) => slotStart < new Date(appt.end_time) && slotEnd > new Date(appt.start_time)
-    )
-    if (!overlaps) slots.push(slotStart.toISOString())
-    current += duration
-  }
-  return slots
+  const { timezone } = await getBarber(barberId)
+  const { starts } = await availableStarts(barberId, serviceId, date, timezone)
+  return starts.map(start => new Date(start).toISOString())
 }

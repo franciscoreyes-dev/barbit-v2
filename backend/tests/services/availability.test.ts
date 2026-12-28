@@ -1,34 +1,25 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('../../src/db/pool', () => ({
-  db: {
-    query: vi.fn(),
-    connect: vi.fn(),
-  },
-}))
+vi.mock('../../src/db/pool', () => ({ db: { query: vi.fn(), connect: vi.fn() } }))
 
 import { db } from '../../src/db/pool'
-import { getSchedule, upsertSchedule, getExceptions, addException, deleteException, getAvailableSlots } from '../../src/services/availability'
-import { AppError } from '../../src/lib/errors'
-
-function makeMockClient(responses: Array<{ rows: unknown[]; rowCount: number }>) {
-  let callIndex = 0
-  return {
-    query: vi.fn().mockImplementation(() => {
-      const response = responses[callIndex] ?? { rows: [], rowCount: 0 }
-      callIndex++
-      return Promise.resolve(response)
-    }),
-    release: vi.fn(),
-  }
-}
+import {
+  getSchedule, upsertSchedule, getExceptions, addException, deleteException, getAvailableSlots,
+} from '../../src/services/availability'
 
 const ownerUser = { userId: 'owner-1', role: 'owner' as const, shopId: 'shop-1' }
 const barberUser = { userId: 'user-1', role: 'barber' as const, shopId: 'shop-1' }
+const barber = { user_id: 'user-1', shop_id: 'shop-1', timezone: 'Europe/Rome' }
+const query = vi.mocked(db.query)
+
+beforeEach(() => {
+  vi.resetAllMocks()
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2025-01-01T00:00Z'))
+})
+afterEach(() => { vi.useRealTimers() })
 
 describe('getSchedule', () => {
-  beforeEach(() => vi.clearAllMocks())
-
   it('returns schedule days ordered by day_of_week', async () => {
     const rows = [
       { day_of_week: 0, start_time: '09:00', end_time: '18:00', is_working: false },
@@ -50,351 +41,200 @@ describe('getSchedule', () => {
   })
 })
 
-describe('upsertSchedule', () => {
-  beforeEach(() => vi.clearAllMocks())
-
-  it('throws BARBER_NOT_FOUND when barber does not exist', async () => {
-    vi.mocked(db.query).mockResolvedValueOnce({ rows: [], rowCount: 0 } as any)
-
-    await expect(upsertSchedule('nonexistent', ownerUser, [])).rejects.toThrow('BARBER_NOT_FOUND')
-    expect(vi.mocked(db.query).mock.calls[0][1]).toEqual(['nonexistent'])
-  })
-
-  it('throws FORBIDDEN when owner belongs to different shop', async () => {
-    const barberRow = { id: 'b-1', user_id: 'user-1', shop_id: 'shop-2' }
-    vi.mocked(db.query).mockResolvedValueOnce({ rows: [barberRow], rowCount: 1 } as any)
-
-    const wrongOwner = { userId: 'owner-1', role: 'owner' as const, shopId: 'shop-1' }
-    await expect(upsertSchedule('b-1', wrongOwner, [])).rejects.toThrow('FORBIDDEN')
-  })
-
-  it('throws FORBIDDEN when barber tries to update another barber schedule', async () => {
-    const barberRow = { id: 'b-1', user_id: 'user-2', shop_id: 'shop-1' }
-    vi.mocked(db.query).mockResolvedValueOnce({ rows: [barberRow], rowCount: 1 } as any)
-
-    await expect(upsertSchedule('b-1', barberUser, [])).rejects.toThrow('FORBIDDEN')
-  })
-
-  it('executes BEGIN, DELETE, INSERT for each day, and COMMIT in transaction', async () => {
-    const barberRow = { id: 'b-1', user_id: 'user-1', shop_id: 'shop-1' }
-    vi.mocked(db.query).mockResolvedValueOnce({ rows: [barberRow], rowCount: 1 } as any)
-
-    const days = [
-      { day_of_week: 1, start_time: '09:00', end_time: '18:00', is_working: true },
-      { day_of_week: 2, start_time: '09:00', end_time: '18:00', is_working: true },
-    ]
-
-    const mockClient = makeMockClient([
-      { rows: [], rowCount: 0 }, // BEGIN
-      { rows: [], rowCount: 0 }, // DELETE
-      { rows: [], rowCount: 0 }, // INSERT day 1
-      { rows: [], rowCount: 0 }, // INSERT day 2
-      { rows: [], rowCount: 0 }, // COMMIT
-    ])
-    vi.mocked(db.connect).mockResolvedValue(mockClient as any)
-
-    await upsertSchedule('b-1', barberUser, days)
-
-    const calls = mockClient.query.mock.calls.map((c) => c[0] as string)
-    expect(calls[0]).toBe('BEGIN')
-    expect(calls[1]).toContain('DELETE FROM weekly_schedule')
-    expect(calls[2]).toContain('INSERT INTO weekly_schedule')
-    expect(calls[3]).toContain('INSERT INTO weekly_schedule')
-    expect(calls[4]).toBe('COMMIT')
-    expect(mockClient.release).toHaveBeenCalled()
-  })
-
-  it('rolls back transaction on DB error during INSERT', async () => {
-    const barberRow = { id: 'b-1', user_id: 'user-1', shop_id: 'shop-1' }
-    vi.mocked(db.query).mockResolvedValueOnce({ rows: [barberRow], rowCount: 1 } as any)
-
-    const mockClient = {
-      query: vi.fn()
-        .mockResolvedValueOnce({ rows: [], rowCount: 0 }) // BEGIN
-        .mockResolvedValueOnce({ rows: [], rowCount: 0 }) // DELETE
-        .mockRejectedValueOnce(new Error('DB error')),    // INSERT fails
+describe('schedule and exception writes', () => {
+  const days = [
+    { day_of_week: 1, start_time: '09:00', end_time: '18:00', is_working: true },
+    { day_of_week: 2, start_time: '09:00', end_time: '17:00', is_working: false },
+  ]
+  const date = '2025-03-15'
+  function transaction(rows: unknown[] = [barber]) {
+    const client = {
+      query: vi.fn().mockResolvedValue({ rows: [] })
+        .mockResolvedValueOnce({ rows: [] }) // BEGIN
+        .mockResolvedValueOnce({ rows }),
       release: vi.fn(),
     }
-    vi.mocked(db.connect).mockResolvedValue(mockClient as any)
+    vi.mocked(db.connect).mockResolvedValue(client as any)
+    return client
+  }
 
-    await expect(upsertSchedule('b-1', { userId: 'user-1', role: 'barber', shopId: 'shop-1' }, [])).rejects.toThrow('DB error')
-    expect(mockClient.query).toHaveBeenCalledWith('ROLLBACK')
-    expect(mockClient.release).toHaveBeenCalled()
+  it.each([
+    ['weekly schedule', () => upsertSchedule('b-1', barberUser, days)],
+    ['exception', () => addException('b-1', barberUser, { date, is_off: true })],
+    ['deletion', () => deleteException('b-1', date, barberUser)],
+  ] as const)('locks the same active barber before %s changes', async (_, write) => {
+    const client = transaction()
+    await write()
+    expect(query).not.toHaveBeenCalled()
+    expect(client.query).toHaveBeenNthCalledWith(1, 'BEGIN')
+    expect(client.query).toHaveBeenNthCalledWith(2, expect.stringContaining('FOR NO KEY UPDATE OF b'), ['b-1'])
+    expect(client.query).toHaveBeenLastCalledWith('COMMIT')
+    expect(client.release).toHaveBeenCalledOnce()
   })
 
-  it('allows owner of same shop to upsert schedule', async () => {
-    const barberRow = { id: 'b-1', user_id: 'user-1', shop_id: 'shop-1' }
-    vi.mocked(db.query).mockResolvedValueOnce({ rows: [barberRow], rowCount: 1 } as any)
+  describe.each([
+    ['weekly schedule', (user: typeof barberUser | typeof ownerUser) => upsertSchedule('b-1', user, days)],
+    ['exception', (user: typeof barberUser | typeof ownerUser) => addException('b-1', user, { date, is_off: true })],
+    ['deletion', (user: typeof barberUser | typeof ownerUser) => deleteException('b-1', date, user)],
+  ] as const)('guards %s', (_, write) => {
+    it.each([
+      [[], ownerUser, 'BARBER_NOT_FOUND'],
+      [[{ ...barber, shop_id: 'shop-2' }], ownerUser, 'FORBIDDEN'],
+      [[{ ...barber, user_id: 'another' }], barberUser, 'FORBIDDEN'],
+      [[{ ...barber, shop_id: 'shop-2' }], barberUser, 'FORBIDDEN'],
+    ] as const)('rejects %j for %j', async (rows, user, code) => {
+      const client = transaction([...rows])
+      await expect(write(user)).rejects.toThrow(code)
+      expect(client.query).toHaveBeenNthCalledWith(3, 'ROLLBACK')
+      expect(client.release).toHaveBeenCalledOnce()
+    })
+  })
 
-    const mockClient = makeMockClient([
-      { rows: [], rowCount: 0 }, // BEGIN
-      { rows: [], rowCount: 0 }, // DELETE
-      { rows: [], rowCount: 0 }, // COMMIT
-    ])
-    vi.mocked(db.connect).mockResolvedValue(mockClient as any)
+  it('lets the owner replace the schedule in order', async () => {
+    const client = transaction()
+    await upsertSchedule('b-1', ownerUser, days)
+    expect(client.query).toHaveBeenNthCalledWith(3, expect.stringContaining('DELETE FROM weekly_schedule'), ['b-1'])
+    for (const [i, day] of days.entries()) {
+      expect(client.query).toHaveBeenNthCalledWith(i + 4, expect.stringContaining('INSERT INTO weekly_schedule'),
+        ['b-1', day.day_of_week, day.start_time, day.end_time, day.is_working])
+    }
+    expect(client.query).toHaveBeenNthCalledWith(6, 'COMMIT')
+  })
 
-    await expect(upsertSchedule('b-1', ownerUser, [])).resolves.toBeUndefined()
+  it('rolls back the deletion when an insert fails', async () => {
+    const client = transaction()
+    client.query.mockResolvedValueOnce({ rows: [] }).mockRejectedValueOnce(new Error('DB error'))
+    await expect(upsertSchedule('b-1', barberUser, days)).rejects.toThrow('DB error')
+    expect(client.query).toHaveBeenLastCalledWith('ROLLBACK')
+    expect(client.release).toHaveBeenCalledOnce()
+  })
+
+  it('upserts a day off with null defaults', async () => {
+    const client = transaction()
+    await addException('b-1', ownerUser, { date, is_off: true })
+    expect(client.query).toHaveBeenNthCalledWith(3, expect.stringContaining('ON CONFLICT'),
+      ['b-1', date, true, null, null, null])
+  })
+
+  it('upserts an exceptional opening with a private reason', async () => {
+    const client = transaction()
+    await addException('b-1', ownerUser, { date, is_off: false, start_time: '10:00', end_time: '16:00', reason: 'Extra' })
+    expect(client.query).toHaveBeenNthCalledWith(3, expect.stringContaining('INSERT INTO schedule_exceptions'),
+      ['b-1', date, false, '10:00', '16:00', 'Extra'])
+  })
+
+  it('allows the owner to delete the exception for just that date', async () => {
+    const client = transaction()
+    await deleteException('b-1', date, ownerUser)
+    expect(client.query).toHaveBeenNthCalledWith(3, expect.stringContaining('DELETE FROM schedule_exceptions'), ['b-1', date])
   })
 })
 
 describe('getExceptions', () => {
-  beforeEach(() => vi.clearAllMocks())
-
-  it('returns exceptions for a barber', async () => {
-    const rows = [
-      { date: '2025-03-10', is_off: false, start_time: '10:00', end_time: '17:00', reason: null },
-    ]
-    vi.mocked(db.query).mockResolvedValueOnce({ rows, rowCount: 1 } as any)
-
-    const result = await getExceptions('b-1')
-    expect(result).toEqual(rows)
-    expect(vi.mocked(db.query).mock.calls[0][1]).toEqual(['b-1'])
-  })
-
-  it('filters by date range when from and to are provided', async () => {
-    vi.mocked(db.query).mockResolvedValueOnce({ rows: [], rowCount: 0 } as any)
-    await getExceptions('b-1', '2025-03-01', '2025-03-31')
-    const sql = vi.mocked(db.query).mock.calls[0][0] as string
-    expect(sql).toContain('date >=')
-    expect(sql).toContain('date <=')
-    expect(vi.mocked(db.query).mock.calls[0][1]).toEqual(['b-1', '2025-03-01', '2025-03-31'])
-  })
-
-  it('returns only barber exceptions when no date range', async () => {
-    vi.mocked(db.query).mockResolvedValueOnce({ rows: [], rowCount: 0 } as any)
-    await getExceptions('b-1')
-    const sql = vi.mocked(db.query).mock.calls[0][0] as string
+  it.each([barberUser, ownerUser])('returns local dates without host conversion for $role', async user => {
+    const row = { date: '2025-03-10', start_time: '10:00:00', end_time: '16:00:00', reason: 'Extra', is_off: false }
+    query.mockResolvedValueOnce({ rows: [barber] } as any).mockResolvedValueOnce({ rows: [row] } as any)
+    await expect(getExceptions('b-1', user)).resolves.toEqual([{ ...row, start_time: '10:00', end_time: '16:00' }])
+    const [sql, params] = query.mock.calls[1]
+    expect(sql).toContain("to_char(date, 'YYYY-MM-DD')")
     expect(sql).not.toContain('date >=')
     expect(sql).not.toContain('date <=')
-    expect(vi.mocked(db.query).mock.calls[0][1]).toEqual(['b-1'])
+    expect(params).toEqual(['b-1'])
   })
 
-  it('normalizes date from Date object to ISO string', async () => {
-    const rows = [
-      { date: new Date('2025-03-10T00:00:00.000Z'), is_off: false, start_time: null, end_time: null, reason: null },
-    ]
-    vi.mocked(db.query).mockResolvedValueOnce({ rows, rowCount: 1 } as any)
-
-    const result = await getExceptions('b-1')
-    expect(typeof result[0].date).toBe('string')
-    expect(result[0].date).toBe('2025-03-10')
-  })
-})
-
-describe('addException', () => {
-  beforeEach(() => vi.clearAllMocks())
-
-  it('throws BARBER_NOT_FOUND when barber does not exist', async () => {
-    vi.mocked(db.query).mockResolvedValueOnce({ rows: [], rowCount: 0 } as any)
-
-    await expect(
-      addException('nonexistent', ownerUser, { date: '2025-03-15', is_off: true })
-    ).rejects.toThrow('BARBER_NOT_FOUND')
+  it('filters both endpoints inclusively', async () => {
+    query.mockResolvedValueOnce({ rows: [barber] } as any).mockResolvedValueOnce({ rows: [] } as any)
+    await getExceptions('b-1', ownerUser, '2025-03-01', '2025-03-31')
+    expect(query).toHaveBeenLastCalledWith(expect.stringContaining('date >= $2 AND date <= $3'),
+      ['b-1', '2025-03-01', '2025-03-31'])
   })
 
-  it('throws FORBIDDEN when not authorized', async () => {
-    const barberRow = { id: 'b-1', user_id: 'user-2', shop_id: 'shop-1' }
-    vi.mocked(db.query).mockResolvedValueOnce({ rows: [barberRow], rowCount: 1 } as any)
-
-    await expect(
-      addException('b-1', barberUser, { date: '2025-03-15', is_off: true })
-    ).rejects.toThrow('FORBIDDEN')
-  })
-
-  it('SQL contains ON CONFLICT clause', async () => {
-    const barberRow = { id: 'b-1', user_id: 'user-1', shop_id: 'shop-1' }
-    vi.mocked(db.query)
-      .mockResolvedValueOnce({ rows: [barberRow], rowCount: 1 } as any)
-      .mockResolvedValueOnce({ rows: [], rowCount: 0 } as any)
-
-    await addException('b-1', barberUser, { date: '2025-03-15', is_off: true })
-    const sql = vi.mocked(db.query).mock.calls[1][0] as string
-    expect(sql).toContain('ON CONFLICT')
-  })
-
-  it('uses null defaults for optional fields', async () => {
-    const barberRow = { id: 'b-1', user_id: 'user-1', shop_id: 'shop-1' }
-    vi.mocked(db.query)
-      .mockResolvedValueOnce({ rows: [barberRow], rowCount: 1 } as any)
-      .mockResolvedValueOnce({ rows: [], rowCount: 0 } as any)
-
-    await addException('b-1', barberUser, { date: '2025-03-15', is_off: false })
-    const params = vi.mocked(db.query).mock.calls[1][1] as unknown[]
-    expect(params).toContain(null)
-  })
-
-  it('inserts with provided optional fields', async () => {
-    const barberRow = { id: 'b-1', user_id: 'user-1', shop_id: 'shop-1' }
-    vi.mocked(db.query)
-      .mockResolvedValueOnce({ rows: [barberRow], rowCount: 1 } as any)
-      .mockResolvedValueOnce({ rows: [], rowCount: 0 } as any)
-
-    await addException('b-1', barberUser, {
-      date: '2025-03-15',
-      is_off: false,
-      start_time: '10:00',
-      end_time: '16:00',
-      reason: 'Ferie',
-    })
-    const params = vi.mocked(db.query).mock.calls[1][1] as unknown[]
-    expect(params).toContain('10:00')
-    expect(params).toContain('16:00')
-    expect(params).toContain('Ferie')
-  })
-})
-
-describe('deleteException', () => {
-  beforeEach(() => vi.clearAllMocks())
-
-  it('throws BARBER_NOT_FOUND when barber does not exist', async () => {
-    vi.mocked(db.query).mockResolvedValueOnce({ rows: [], rowCount: 0 } as any)
-
-    await expect(deleteException('nonexistent', '2025-03-15', ownerUser)).rejects.toThrow('BARBER_NOT_FOUND')
-  })
-
-  it('throws FORBIDDEN when not authorized', async () => {
-    const barberRow = { id: 'b-1', user_id: 'user-2', shop_id: 'shop-1' }
-    vi.mocked(db.query).mockResolvedValueOnce({ rows: [barberRow], rowCount: 1 } as any)
-
-    await expect(deleteException('b-1', '2025-03-15', barberUser)).rejects.toThrow('FORBIDDEN')
-  })
-
-  it('calls DELETE with correct barberId and date', async () => {
-    const barberRow = { id: 'b-1', user_id: 'user-1', shop_id: 'shop-1' }
-    vi.mocked(db.query)
-      .mockResolvedValueOnce({ rows: [barberRow], rowCount: 1 } as any)
-      .mockResolvedValueOnce({ rows: [], rowCount: 0 } as any)
-
-    await deleteException('b-1', '2025-03-15', barberUser)
-    const sql = vi.mocked(db.query).mock.calls[1][0] as string
-    const params = vi.mocked(db.query).mock.calls[1][1] as unknown[]
-    expect(sql).toContain('DELETE FROM schedule_exceptions')
-    expect(params).toEqual(['b-1', '2025-03-15'])
-  })
-
-  it('allows owner of same shop to delete exception', async () => {
-    const barberRow = { id: 'b-1', user_id: 'user-1', shop_id: 'shop-1' }
-    vi.mocked(db.query)
-      .mockResolvedValueOnce({ rows: [barberRow], rowCount: 1 } as any)
-      .mockResolvedValueOnce({ rows: [], rowCount: 0 } as any)
-
-    await expect(deleteException('b-1', '2025-03-15', ownerUser)).resolves.toBeUndefined()
-  })
+  it.each([{ ...ownerUser, shopId: 'other' }, { ...barberUser, userId: 'other' }])(
+    'does not query private reasons for unauthorized %j', async user => {
+      query.mockResolvedValueOnce({ rows: [barber] } as any)
+      await expect(getExceptions('b-1', user)).rejects.toMatchObject({ statusCode: 403 })
+      expect(query).toHaveBeenCalledOnce()
+    }
+  )
 })
 
 describe('getAvailableSlots', () => {
-  const barberId = 'barber-1'
-  const date = '2025-03-17' // Monday (day_of_week = 1)
-  const serviceId = 'svc-1'
+  const monday = '2025-03-17'
+  const open = { start_time: '09:00:00', end_time: '12:00:00', is_working: true }
+  function arrange(hours: unknown[] = [open], duration = 30, busy: unknown[] = []) {
+    for (const rows of [[barber], [{ duration_minutes: duration }], hours, busy]) {
+      query.mockResolvedValueOnce({ rows } as any)
+    }
+  }
 
-  beforeEach(() => vi.clearAllMocks())
-
-  it('generates cascade slots: 09:00-12:00 with 40min service → 4 slots', async () => {
-    vi.mocked(db.query)
-      .mockResolvedValueOnce({ rows: [{ duration_minutes: 40 }], rowCount: 1 } as any)      // service
-      .mockResolvedValueOnce({ rows: [{ start_time: '09:00', end_time: '12:00', is_working: true }], rowCount: 1 } as any) // schedule
-      .mockResolvedValueOnce({ rows: [], rowCount: 0 } as any)   // no exception
-      .mockResolvedValueOnce({ rows: [], rowCount: 0 } as any)   // no appointments
-
-    const slots = await getAvailableSlots(barberId, date, serviceId)
-    expect(slots).toHaveLength(4)
-    expect(slots[0]).toBe('2025-03-17T09:00:00.000Z')
-    expect(slots[1]).toBe('2025-03-17T09:40:00.000Z')
-    expect(slots[2]).toBe('2025-03-17T10:20:00.000Z')
-    expect(slots[3]).toBe('2025-03-17T11:00:00.000Z')
-    // 11:40 would end at 12:20 > 12:00, excluded by while condition
+  it('generates only complete 40-minute services, starting from the opening time', async () => {
+    arrange([open], 40)
+    await expect(getAvailableSlots('b-1', monday, 'svc')).resolves.toEqual([
+      '2025-03-17T08:00:00.000Z', '2025-03-17T08:40:00.000Z', '2025-03-17T09:20:00.000Z', '2025-03-17T10:00:00.000Z',
+    ])
+    expect(query.mock.calls[0][0]).toContain('b.is_active = true')
+    expect(query).toHaveBeenNthCalledWith(2, expect.stringContaining('barber_id = $2 AND is_active = true'), ['svc', 'b-1'])
+    expect(query.mock.calls[2][1]).toEqual(['b-1', monday, 1])
   })
 
-  it('returns [] when is_working = false', async () => {
-    vi.mocked(db.query)
-      .mockResolvedValueOnce({ rows: [{ duration_minutes: 30 }], rowCount: 1 } as any)
-      .mockResolvedValueOnce({ rows: [{ start_time: '09:00', end_time: '18:00', is_working: false }], rowCount: 1 } as any)
-
-    const slots = await getAvailableSlots(barberId, date, serviceId)
-    expect(slots).toEqual([])
+  it.each([
+    { hours: [] }, { hours: [{ ...open, is_working: false }] },
+    { hours: [{ is_working: false, start_time: null, end_time: null }] },
+    { hours: [{ ...open, end_time: null }] },
+  ])('returns no slots when closed or incomplete %j', async ({ hours }) => {
+    arrange(hours)
+    await expect(getAvailableSlots('b-1', monday, 'svc')).resolves.toEqual([])
+    expect(query).toHaveBeenCalledTimes(3)
   })
 
-  it('returns [] when no schedule entry for that day', async () => {
-    vi.mocked(db.query)
-      .mockResolvedValueOnce({ rows: [{ duration_minutes: 30 }], rowCount: 1 } as any)
-      .mockResolvedValueOnce({ rows: [], rowCount: 0 } as any) // no schedule row
-
-    const slots = await getAvailableSlots(barberId, date, serviceId)
-    expect(slots).toEqual([])
+  it('gives a Sunday exceptional opening precedence over a weekly closure or missing row', async () => {
+    arrange([{ ...open, start_time: '14:00', end_time: '16:00' }], 60)
+    await expect(getAvailableSlots('b-1', '2025-07-06', 'svc')).resolves.toEqual([
+      '2025-07-06T12:00:00.000Z', '2025-07-06T13:00:00.000Z',
+    ])
+    const [sql, params] = query.mock.calls[2]
+    expect(sql).toMatch(/NOT is_off AS is_working, 1 AS priority[\s\S]+schedule_exceptions[\s\S]+2 AS priority[\s\S]+weekly_schedule[\s\S]+ORDER BY priority LIMIT 1/)
+    expect(params).toEqual(['b-1', '2025-07-06', 0])
   })
 
-  it('returns [] when exception is_off = true', async () => {
-    vi.mocked(db.query)
-      .mockResolvedValueOnce({ rows: [{ duration_minutes: 30 }], rowCount: 1 } as any)
-      .mockResolvedValueOnce({ rows: [{ start_time: '09:00', end_time: '18:00', is_working: true }], rowCount: 1 } as any)
-      .mockResolvedValueOnce({ rows: [{ is_off: true, start_time: null, end_time: null }], rowCount: 1 } as any)
-
-    const slots = await getAvailableSlots(barberId, date, serviceId)
-    expect(slots).toEqual([])
-  })
-
-  it('uses exception start/end time instead of schedule', async () => {
-    vi.mocked(db.query)
-      .mockResolvedValueOnce({ rows: [{ duration_minutes: 60 }], rowCount: 1 } as any)
-      .mockResolvedValueOnce({ rows: [{ start_time: '09:00', end_time: '18:00', is_working: true }], rowCount: 1 } as any)
-      .mockResolvedValueOnce({ rows: [{ is_off: false, start_time: '14:00', end_time: '16:00' }], rowCount: 1 } as any)
-      .mockResolvedValueOnce({ rows: [], rowCount: 0 } as any)
-
-    const slots = await getAvailableSlots(barberId, date, serviceId)
-    expect(slots).toHaveLength(2)
-    expect(slots[0]).toBe('2025-03-17T14:00:00.000Z')
-    expect(slots[1]).toBe('2025-03-17T15:00:00.000Z')
-  })
-
-  it('filters out slots overlapping with existing appointments', async () => {
-    // 09:00-12:00 with 30min → normally 6 slots; appt at 09:30-10:00 blocks 09:30
-    vi.mocked(db.query)
-      .mockResolvedValueOnce({ rows: [{ duration_minutes: 30 }], rowCount: 1 } as any)
-      .mockResolvedValueOnce({ rows: [{ start_time: '09:00', end_time: '12:00', is_working: true }], rowCount: 1 } as any)
-      .mockResolvedValueOnce({ rows: [], rowCount: 0 } as any)
-      .mockResolvedValueOnce({ rows: [
-        { start_time: '2025-03-17T09:30:00.000Z', end_time: '2025-03-17T10:00:00.000Z' }
-      ], rowCount: 1 } as any)
-
-    const slots = await getAvailableSlots(barberId, date, serviceId)
+  it('keeps adjacent starts on each side of an occupied interval', async () => {
+    arrange([open], 30, [{ start_time: new Date('2025-03-17T08:30Z'), end_time: new Date('2025-03-17T09:00Z') }])
+    const slots = await getAvailableSlots('b-1', monday, 'svc')
     expect(slots).toHaveLength(5)
-    expect(slots).not.toContain('2025-03-17T09:30:00.000Z')
+    expect(slots).not.toContain('2025-03-17T08:30:00.000Z')
+    expect(slots).toContain('2025-03-17T08:00:00.000Z')
     expect(slots).toContain('2025-03-17T09:00:00.000Z')
-    expect(slots).toContain('2025-03-17T10:00:00.000Z')
   })
 
-  it('slot starting exactly at appointment end is free (strict < boundary)', async () => {
-    // appointment 09:00-09:30 → slot at 09:30 should be FREE (slotStart === apptEnd is not overlap)
-    vi.mocked(db.query)
-      .mockResolvedValueOnce({ rows: [{ duration_minutes: 30 }], rowCount: 1 } as any)
-      .mockResolvedValueOnce({ rows: [{ start_time: '09:00', end_time: '12:00', is_working: true }], rowCount: 1 } as any)
-      .mockResolvedValueOnce({ rows: [], rowCount: 0 } as any)
-      .mockResolvedValueOnce({ rows: [
-        { start_time: '2025-03-17T09:00:00.000Z', end_time: '2025-03-17T09:30:00.000Z' }
-      ], rowCount: 1 } as any)
-
-    const slots = await getAvailableSlots(barberId, date, serviceId)
-    expect(slots).not.toContain('2025-03-17T09:00:00.000Z') // blocked
-    expect(slots).toContain('2025-03-17T09:30:00.000Z')     // free (starts at exact end of appt)
+  it('includes occupied intervals from the prior day and local midnight in summer', async () => {
+    arrange([{ ...open, start_time: '00:00', end_time: '01:00' }], 30,
+      [{ start_time: new Date('2025-07-05T21:40Z'), end_time: new Date('2025-07-05T22:10Z') }])
+    await expect(getAvailableSlots('b-1', '2025-07-06', 'svc')).resolves.toEqual(['2025-07-05T22:30:00.000Z'])
+    const [sql, params] = query.mock.calls[3]
+    expect(sql).toContain("status <> 'cancelled'")
+    expect(sql).toContain('start_time < $3 AND end_time > $2')
+    expect(params).toEqual(['b-1', '2025-07-05T22:00:00.000Z', '2025-07-06T22:00:00.000Z'])
   })
 
-  it('slot ending exactly at appointment start is free (strict > boundary)', async () => {
-    // appointment 09:30-10:00 → slot 09:00-09:30 should be FREE (slotEnd === apptStart is not overlap)
-    vi.mocked(db.query)
-      .mockResolvedValueOnce({ rows: [{ duration_minutes: 30 }], rowCount: 1 } as any)
-      .mockResolvedValueOnce({ rows: [{ start_time: '09:00', end_time: '12:00', is_working: true }], rowCount: 1 } as any)
-      .mockResolvedValueOnce({ rows: [], rowCount: 0 } as any)
-      .mockResolvedValueOnce({ rows: [
-        { start_time: '2025-03-17T09:30:00.000Z', end_time: '2025-03-17T10:00:00.000Z' }
-      ], rowCount: 1 } as any)
-
-    const slots = await getAvailableSlots(barberId, date, serviceId)
-    expect(slots).toContain('2025-03-17T09:00:00.000Z')     // free (ends at exact start of appt)
-    expect(slots).not.toContain('2025-03-17T09:30:00.000Z') // blocked
+  it('excludes past starts and the current instant', async () => {
+    vi.setSystemTime(new Date('2025-03-17T10:00:00Z'))
+    arrange()
+    await expect(getAvailableSlots('b-1', monday, 'svc')).resolves.toEqual(['2025-03-17T10:30:00.000Z'])
   })
 
-  it('throws SERVICE_NOT_FOUND when service not found for barber', async () => {
-    vi.mocked(db.query).mockResolvedValueOnce({ rows: [], rowCount: 0 } as any)
-    await expect(getAvailableSlots(barberId, date, serviceId)).rejects.toThrow('SERVICE_NOT_FOUND')
+  it.each([0, -1, 0.5])('rejects unsafe duration %i', async duration => {
+    arrange([open], duration)
+    await expect(getAvailableSlots('b-1', monday, 'svc')).rejects.toMatchObject({ statusCode: 422 })
+    expect(query).toHaveBeenCalledTimes(2)
+  })
+
+  it('rejects inactive or absent barbers', async () => {
+    query.mockResolvedValueOnce({ rows: [] } as any)
+    await expect(getAvailableSlots('b-1', monday, 'svc')).rejects.toThrow('BARBER_NOT_FOUND')
+  })
+
+  it('rejects services not active for this barber', async () => {
+    query.mockResolvedValueOnce({ rows: [barber] } as any).mockResolvedValueOnce({ rows: [] } as any)
+    await expect(getAvailableSlots('b-1', monday, 'svc')).rejects.toThrow('SERVICE_NOT_FOUND')
   })
 })

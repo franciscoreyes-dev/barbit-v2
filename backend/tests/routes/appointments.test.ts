@@ -11,16 +11,16 @@ vi.mock('../../src/services/appointment', () => ({
 
 vi.mock('../../src/lib/require-customer', () => ({
   requireCustomer: vi.fn().mockImplementation(async (req: any) => {
-    req.customer = { customerId: 'cust-1', shopId: 'shop-1' }
+    req.customer = { customerId: 'cust-1', shopId }
   }),
 }))
 
 vi.mock('../../src/lib/require-auth', () => ({
   requireAuth: vi.fn().mockImplementation(async (req: any) => {
-    req.user = { userId: 'user-1', role: 'owner', shopId: 'shop-1' }
+    req.user = { userId: 'user-1', role: 'owner', shopId }
   }),
   requireOwner: vi.fn().mockImplementation(async (req: any) => {
-    req.user = { userId: 'user-1', role: 'owner', shopId: 'shop-1' }
+    req.user = { userId: 'user-1', role: 'owner', shopId }
   }),
 }))
 
@@ -49,20 +49,24 @@ function buildTestApp() {
 }
 
 const app = buildTestApp()
+const barberId = '00000000-0000-0000-0000-000000000001'
+const serviceId = '00000000-0000-0000-0000-000000000002'
+const appointmentId = '00000000-0000-0000-0000-000000000003'
+const shopId = '00000000-0000-0000-0000-000000000004'
 
 describe('POST /appointments', () => {
   beforeEach(() => vi.clearAllMocks())
 
   it('returns 201 with created appointment', async () => {
-    const appt = { id: 'appt-1', start_time: '2025-03-17T09:00:00Z', end_time: '2025-03-17T09:30:00Z' }
+    const appt = { id: appointmentId, start_time: '2025-03-17T09:00:00Z', end_time: '2025-03-17T09:30:00Z' }
     vi.mocked(createAppointment).mockResolvedValue(appt)
 
     const res = await app.inject({
       method: 'POST',
       url: '/appointments',
       payload: {
-        barberId: '00000000-0000-0000-0000-000000000001',
-        serviceId: '00000000-0000-0000-0000-000000000002',
+        barberId,
+        serviceId,
         startTime: '2025-03-17T09:00:00Z',
       },
       headers: { authorization: 'Bearer token' },
@@ -74,15 +78,15 @@ describe('POST /appointments', () => {
   })
 
   it('calls createAppointment with parsed data and customer', async () => {
-    const appt = { id: 'appt-1', start_time: '2025-03-17T09:00:00Z', end_time: '2025-03-17T09:30:00Z' }
+    const appt = { id: appointmentId, start_time: '2025-03-17T09:00:00Z', end_time: '2025-03-17T09:30:00Z' }
     vi.mocked(createAppointment).mockResolvedValue(appt)
 
     await app.inject({
       method: 'POST',
       url: '/appointments',
       payload: {
-        barberId: '00000000-0000-0000-0000-000000000001',
-        serviceId: '00000000-0000-0000-0000-000000000002',
+        barberId,
+        serviceId,
         startTime: '2025-03-17T09:00:00Z',
       },
       headers: { authorization: 'Bearer token' },
@@ -90,8 +94,8 @@ describe('POST /appointments', () => {
 
     expect(createAppointment).toHaveBeenCalledWith(
       {
-        barberId: '00000000-0000-0000-0000-000000000001',
-        serviceId: '00000000-0000-0000-0000-000000000002',
+        barberId,
+        serviceId,
         startTime: '2025-03-17T09:00:00Z',
       },
       expect.objectContaining({ customerId: 'cust-1' })
@@ -104,7 +108,7 @@ describe('POST /appointments', () => {
       url: '/appointments',
       payload: {
         barberId: 'not-a-uuid',
-        serviceId: '00000000-0000-0000-0000-000000000002',
+        serviceId,
         startTime: '2025-03-17T09:00:00Z',
       },
       headers: { authorization: 'Bearer token' },
@@ -119,8 +123,8 @@ describe('POST /appointments', () => {
       method: 'POST',
       url: '/appointments',
       payload: {
-        barberId: '00000000-0000-0000-0000-000000000001',
-        serviceId: '00000000-0000-0000-0000-000000000002',
+        barberId,
+        serviceId,
       },
       headers: { authorization: 'Bearer token' },
     })
@@ -134,8 +138,8 @@ describe('POST /appointments', () => {
       method: 'POST',
       url: '/appointments',
       payload: {
-        barberId: '00000000-0000-0000-0000-000000000001',
-        serviceId: '00000000-0000-0000-0000-000000000002',
+        barberId,
+        serviceId,
         startTime: 'not-a-datetime',
       },
       headers: { authorization: 'Bearer token' },
@@ -152,8 +156,8 @@ describe('POST /appointments', () => {
       method: 'POST',
       url: '/appointments',
       payload: {
-        barberId: '00000000-0000-0000-0000-000000000001',
-        serviceId: '00000000-0000-0000-0000-000000000002',
+        barberId,
+        serviceId,
         startTime: '2025-03-17T09:00:00Z',
       },
       headers: { authorization: 'Bearer token' },
@@ -170,8 +174,8 @@ describe('POST /appointments', () => {
       method: 'POST',
       url: '/appointments',
       payload: {
-        barberId: '00000000-0000-0000-0000-000000000001',
-        serviceId: '00000000-0000-0000-0000-000000000002',
+        barberId,
+        serviceId,
         startTime: '2025-03-17T09:00:00Z',
       },
       headers: { authorization: 'Bearer token' },
@@ -188,7 +192,7 @@ describe('GET /appointments/mine', () => {
   it('returns 200 with customer appointments', async () => {
     const appts = [
       {
-        id: 'appt-1',
+        id: appointmentId,
         start_time: '2025-03-17T09:00:00Z',
         end_time: '2025-03-17T09:30:00Z',
         status: 'confirmed',
@@ -196,6 +200,7 @@ describe('GET /appointments/mine', () => {
         service_name: 'Taglio',
         price: '15.00',
         shop_name: 'Barberia Mario',
+        timezone: 'Europe/Rome',
       },
     ]
     vi.mocked(getCustomerAppointments).mockResolvedValue(appts)
@@ -220,7 +225,7 @@ describe('GET /appointments/mine', () => {
       headers: { authorization: 'Bearer token' },
     })
 
-    expect(getCustomerAppointments).toHaveBeenCalledWith('cust-1')
+    expect(getCustomerAppointments).toHaveBeenCalledWith({ customerId: 'cust-1', shopId })
   })
 
   it('returns 200 with empty array when no appointments', async () => {
@@ -245,7 +250,7 @@ describe('DELETE /appointments/:id', () => {
 
     const res = await app.inject({
       method: 'DELETE',
-      url: '/appointments/appt-1',
+      url: `/appointments/${appointmentId}`,
       headers: { authorization: 'Bearer token' },
     })
 
@@ -258,11 +263,11 @@ describe('DELETE /appointments/:id', () => {
 
     await app.inject({
       method: 'DELETE',
-      url: '/appointments/appt-1',
+      url: `/appointments/${appointmentId}`,
       headers: { authorization: 'Bearer token' },
     })
 
-    expect(cancelAppointment).toHaveBeenCalledWith('appt-1', 'cust-1')
+    expect(cancelAppointment).toHaveBeenCalledWith(appointmentId, { customerId: 'cust-1', shopId })
   })
 
   it('returns 409 when CANCELLATION_TOO_LATE thrown', async () => {
@@ -270,7 +275,7 @@ describe('DELETE /appointments/:id', () => {
 
     const res = await app.inject({
       method: 'DELETE',
-      url: '/appointments/appt-1',
+      url: `/appointments/${appointmentId}`,
       headers: { authorization: 'Bearer token' },
     })
 
@@ -283,7 +288,7 @@ describe('DELETE /appointments/:id', () => {
 
     const res = await app.inject({
       method: 'DELETE',
-      url: '/appointments/appt-1',
+      url: `/appointments/${appointmentId}`,
       headers: { authorization: 'Bearer token' },
     })
 
@@ -296,7 +301,7 @@ describe('DELETE /appointments/:id', () => {
 
     const res = await app.inject({
       method: 'DELETE',
-      url: '/appointments/appt-1',
+      url: `/appointments/${appointmentId}`,
       headers: { authorization: 'Bearer token' },
     })
 
@@ -309,7 +314,7 @@ describe('DELETE /appointments/:id', () => {
 
     const res = await app.inject({
       method: 'DELETE',
-      url: '/appointments/appt-1',
+      url: `/appointments/${appointmentId}`,
       headers: { authorization: 'Bearer token' },
     })
 
@@ -324,11 +329,13 @@ describe('GET /barbers/:id/appointments', () => {
   it('returns 200 with barber appointments', async () => {
     const appts = [
       {
-        id: 'appt-1',
+        id: appointmentId,
         start_time: '2025-03-17T09:00:00Z',
         end_time: '2025-03-17T09:30:00Z',
         status: 'confirmed',
         customer_name: 'Mario',
+        notes: null,
+        duration_minutes: 30,
         customer_phone: '+39123',
         service_name: 'Taglio',
         price: '15.00',
@@ -338,7 +345,7 @@ describe('GET /barbers/:id/appointments', () => {
 
     const res = await app.inject({
       method: 'GET',
-      url: '/barbers/b-1/appointments?date=2025-03-17',
+      url: `/barbers/${barberId}/appointments?date=2025-03-17`,
       headers: { authorization: 'Bearer token' },
     })
 
@@ -352,12 +359,12 @@ describe('GET /barbers/:id/appointments', () => {
 
     await app.inject({
       method: 'GET',
-      url: '/barbers/b-1/appointments?date=2025-03-17',
+      url: `/barbers/${barberId}/appointments?date=2025-03-17`,
       headers: { authorization: 'Bearer token' },
     })
 
     expect(getBarberAppointments).toHaveBeenCalledWith(
-      'b-1',
+      barberId,
       '2025-03-17',
       expect.objectContaining({ role: 'owner' })
     )
@@ -366,7 +373,7 @@ describe('GET /barbers/:id/appointments', () => {
   it('returns 422 when date query param is missing', async () => {
     const res = await app.inject({
       method: 'GET',
-      url: '/barbers/b-1/appointments',
+      url: `/barbers/${barberId}/appointments`,
       headers: { authorization: 'Bearer token' },
     })
 
@@ -379,7 +386,7 @@ describe('GET /barbers/:id/appointments', () => {
 
     const res = await app.inject({
       method: 'GET',
-      url: '/barbers/b-1/appointments?date=2025-03-17',
+      url: `/barbers/${barberId}/appointments?date=2025-03-17`,
       headers: { authorization: 'Bearer token' },
     })
 
@@ -392,7 +399,7 @@ describe('GET /barbers/:id/appointments', () => {
 
     const res = await app.inject({
       method: 'GET',
-      url: '/barbers/b-1/appointments?date=2025-03-17',
+      url: `/barbers/${barberId}/appointments?date=2025-03-17`,
       headers: { authorization: 'Bearer token' },
     })
 
@@ -407,12 +414,15 @@ describe('GET /shops/:id/appointments', () => {
   it('returns 200 with shop appointments', async () => {
     const appts = [
       {
-        id: 'appt-1',
+        id: appointmentId,
         start_time: '2025-03-17T09:00:00Z',
         end_time: '2025-03-17T09:30:00Z',
         status: 'confirmed',
         barber_name: 'Mario',
+        barber_id: barberId,
         customer_name: 'Luigi',
+        notes: null,
+        duration_minutes: 30,
         customer_phone: '+39456',
         service_name: 'Taglio',
         price: '15.00',
@@ -422,7 +432,7 @@ describe('GET /shops/:id/appointments', () => {
 
     const res = await app.inject({
       method: 'GET',
-      url: '/shops/shop-1/appointments?date=2025-03-17',
+      url: `/shops/${shopId}/appointments?date=2025-03-17`,
       headers: { authorization: 'Bearer token' },
     })
 
@@ -436,12 +446,12 @@ describe('GET /shops/:id/appointments', () => {
 
     await app.inject({
       method: 'GET',
-      url: '/shops/shop-1/appointments?date=2025-03-17',
+      url: `/shops/${shopId}/appointments?date=2025-03-17`,
       headers: { authorization: 'Bearer token' },
     })
 
     expect(getShopAppointments).toHaveBeenCalledWith(
-      'shop-1',
+      shopId,
       '2025-03-17',
       expect.objectContaining({ role: 'owner' })
     )
@@ -450,7 +460,7 @@ describe('GET /shops/:id/appointments', () => {
   it('returns 422 when date query param is missing', async () => {
     const res = await app.inject({
       method: 'GET',
-      url: '/shops/shop-1/appointments',
+      url: `/shops/${shopId}/appointments`,
       headers: { authorization: 'Bearer token' },
     })
 
@@ -463,7 +473,7 @@ describe('GET /shops/:id/appointments', () => {
 
     const res = await app.inject({
       method: 'GET',
-      url: '/shops/shop-1/appointments?date=2025-03-17',
+      url: `/shops/${shopId}/appointments?date=2025-03-17`,
       headers: { authorization: 'Bearer token' },
     })
 
@@ -480,7 +490,7 @@ describe('PATCH /appointments/:id/status', () => {
 
     const res = await app.inject({
       method: 'PATCH',
-      url: '/appointments/appt-1/status',
+      url: `/appointments/${appointmentId}/status`,
       payload: { status: 'completed' },
       headers: { authorization: 'Bearer token' },
     })
@@ -494,13 +504,13 @@ describe('PATCH /appointments/:id/status', () => {
 
     await app.inject({
       method: 'PATCH',
-      url: '/appointments/appt-1/status',
+      url: `/appointments/${appointmentId}/status`,
       payload: { status: 'no_show' },
       headers: { authorization: 'Bearer token' },
     })
 
     expect(updateAppointmentStatus).toHaveBeenCalledWith(
-      'appt-1',
+      appointmentId,
       'no_show',
       expect.objectContaining({ role: 'owner' })
     )
@@ -509,7 +519,7 @@ describe('PATCH /appointments/:id/status', () => {
   it('returns 422 when status is an invalid value', async () => {
     const res = await app.inject({
       method: 'PATCH',
-      url: '/appointments/appt-1/status',
+      url: `/appointments/${appointmentId}/status`,
       payload: { status: 'confirmed' },
       headers: { authorization: 'Bearer token' },
     })
@@ -521,7 +531,7 @@ describe('PATCH /appointments/:id/status', () => {
   it('returns 422 when status is missing', async () => {
     const res = await app.inject({
       method: 'PATCH',
-      url: '/appointments/appt-1/status',
+      url: `/appointments/${appointmentId}/status`,
       payload: {},
       headers: { authorization: 'Bearer token' },
     })
@@ -535,7 +545,7 @@ describe('PATCH /appointments/:id/status', () => {
 
     const res = await app.inject({
       method: 'PATCH',
-      url: '/appointments/appt-1/status',
+      url: `/appointments/${appointmentId}/status`,
       payload: { status: 'completed' },
       headers: { authorization: 'Bearer token' },
     })
@@ -549,12 +559,41 @@ describe('PATCH /appointments/:id/status', () => {
 
     const res = await app.inject({
       method: 'PATCH',
-      url: '/appointments/appt-1/status',
+      url: `/appointments/${appointmentId}/status`,
       payload: { status: 'completed' },
       headers: { authorization: 'Bearer token' },
     })
 
     expect(res.statusCode).toBe(403)
     expect(JSON.parse(res.body)).toMatchObject({ code: 'FORBIDDEN' })
+  })
+})
+
+describe('calendar and instant validation', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  it.each(['2025-03-17T09:00:00', '2025-02-29T09:00:00Z', '2025-03-17T09:00:00+26:00',
+    '2025-03-17T09:00:00.000001Z'])('rejects invalid instant %s', async startTime => {
+    const res = await app.inject({ method: 'POST', url: '/appointments', payload: { barberId, serviceId, startTime } })
+    expect(res.statusCode).toBe(422)
+    expect(res.json()).toEqual({ code: 'VALIDATION_ERROR' })
+    expect(createAppointment).not.toHaveBeenCalled()
+  })
+
+  it('accepts explicit offsets', async () => {
+    vi.mocked(createAppointment).mockResolvedValue({
+      id: appointmentId, start_time: '2025-03-17T08:00:00.000Z', end_time: '2025-03-17T08:30:00.000Z',
+    })
+    const startTime = '2025-03-17T09:00:00+01:00'
+    const res = await app.inject({ method: 'POST', url: '/appointments', payload: { barberId, serviceId, startTime } })
+    expect(res.statusCode).toBe(201)
+    expect(createAppointment).toHaveBeenCalledWith({ barberId, serviceId, startTime }, { customerId: 'cust-1', shopId })
+  })
+
+  it.each([`/barbers/${barberId}`, `/shops/${shopId}`])('rejects impossible dates on %s', async prefix => {
+    const res = await app.inject({ method: 'GET', url: `${prefix}/appointments?date=2026-02-29` })
+    expect(res.statusCode).toBe(422)
+    expect(getBarberAppointments).not.toHaveBeenCalled()
+    expect(getShopAppointments).not.toHaveBeenCalled()
   })
 })
