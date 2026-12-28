@@ -1,67 +1,71 @@
-import { useParams, useNavigate } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
+import { ArrowRight, MapPin } from 'lucide-react'
 import { useShopBySlug } from '@/hooks/useShops'
-import { Skeleton } from '@/components/ui/skeleton'
-import { Button } from '@/components/ui/button'
 import { BarberAvatar } from '@/components/ui/barber-avatar'
+import { getDemo } from '@/lib/demo'
+import { t } from '@/lib/i18n'
 import type { ApiBarber } from '@/types'
+import { action, BackLink, card, Failure, Loading, Page, title } from './CustomerUi'
+import { bookingUrl, price } from './customer'
+import Storefront from './Storefront'
 
-function BarberCard({ barber, shopId }: { barber: ApiBarber; shopId: string }) {
-  const navigate = useNavigate()
-  const active = barber.services.filter(s => s.is_active)
+function BarberCard({ barber, slug }: { barber: ApiBarber; slug: string }) {
+  const services = barber.services.filter(service => service.is_active)
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-      <div className="flex items-center justify-between mb-3">
-        <div className="flex items-center gap-3">
-          <BarberAvatar name={barber.name} avatarUrl={barber.avatar_url} size="lg" />
-          <div>
-            <p className="font-semibold text-slate-900">{barber.name}</p>
-            <p className="text-slate-400 text-xs">{active.length} servizi</p>
-          </div>
-        </div>
-        <Button onClick={() => navigate(`/book/${barber.id}`, { state: { shopId, barberName: barber.name } })}
-          className="text-sm px-4 py-1.5">
-          Prenota
-        </Button>
+    <article className={card}>
+      <div className="flex flex-wrap items-center gap-3">
+        <BarberAvatar name={barber.name} size="lg" className="bg-blue-100 text-blue-800" />
+        <h3 className="min-w-24 flex-1 text-xl font-semibold text-blue-900">{barber.name}</h3>
+        {services.length > 0 && (
+          <Link className={action} to={bookingUrl(barber.id, slug)}>
+            {t('Book', 'Prenota')}<span className="sr-only"> {t('with', 'con')} {barber.name}</span><ArrowRight size={16} aria-hidden />
+          </Link>
+        )}
       </div>
-      <div className="flex flex-wrap gap-2">
-        {active.map(svc => (
-          <span key={svc.id} className="text-xs bg-slate-100 text-slate-600 rounded px-2 py-1">
-            {svc.name} · {svc.duration_minutes}min{svc.price ? ` · €${svc.price}` : ''}
-          </span>
+      {services.length === 0 && <p className="mt-4 text-sm text-slate-600">{t('No services available.', 'Nessun servizio disponibile.')}</p>}
+      <ul className="mt-4 divide-y divide-slate-100 text-sm">
+        {services.map(service => (
+          <li key={service.id} className="flex items-baseline gap-3 py-3 last:pb-0">
+            <span className="flex-1 font-semibold">{service.name}</span>
+            <span className="text-slate-600">{service.duration_minutes} {t('min', 'min')}</span>
+            {service.price != null && <strong className="whitespace-nowrap text-blue-800">{price(service.price)}</strong>}
+          </li>
         ))}
-      </div>
-    </div>
+      </ul>
+    </article>
   )
 }
 
 export default function ShopView() {
-  const { slug } = useParams<{ slug: string }>()
-  const { data, isLoading, isError } = useShopBySlug(slug ?? '')
-  if (isLoading) return (
-    <main className="min-h-screen bg-slate-50 p-4">
-      <div className="max-w-lg mx-auto pt-6 space-y-4">
-        <Skeleton className="h-8 w-48" /><Skeleton className="h-4 w-32" />
-        {[1,2].map(i => <Skeleton key={i} className="h-32 w-full" />)}
-      </div>
-    </main>
+  const { slug = '' } = useParams()
+  const { data, isLoading, refetch } = useShopBySlug(slug)
+  if (isLoading) return <Page><Loading /></Page>
+  if (!data?.shop || !Array.isArray(data.barbers)) return (
+    <Page><BackLink /><Failure retry={() => refetch()}>{t('Shop unavailable.', 'Salone non disponibile.')}</Failure></Page>
   )
-  if (isError || !data) return (
-    <main className="min-h-screen bg-slate-50 flex items-center justify-center">
-      <p className="text-red-600">Negozio non trovato.</p>
-    </main>
-  )
-  const { shop, barbers } = data
+
+  const { shop } = data
+  const first = getDemo()?.barberId
+  const barbers = data.barbers.filter(b => b.is_active)
+    .sort((a, b) => Number(b.id === first) - Number(a.id === first))
+  const address = [shop.address, shop.city].filter(Boolean).join(', ')
   return (
-    <main className="min-h-screen bg-slate-50 text-slate-900 p-4">
-      <div className="max-w-lg mx-auto pt-6">
-        <h1 className="text-2xl font-bold mb-1">{shop.name}</h1>
-        {shop.city && <p className="text-slate-500 text-sm mb-1">{shop.city}</p>}
-        {shop.address && <p className="text-slate-400 text-xs mb-4">{shop.address}</p>}
-        <h2 className="text-lg font-semibold mb-3">Barbieri</h2>
-        <div className="space-y-4">
-          {barbers.map((b, i) => <div key={b.id} className="animate-fade-in-up" style={{ '--stagger': i } as React.CSSProperties}><BarberCard barber={b} shopId={shop.id} /></div>)}
+    <Page wide>
+      <BackLink />
+      <div className="grid items-start gap-7 md:grid-cols-[2fr_3fr] md:gap-10">
+        <div className="overflow-hidden rounded-3xl bg-[#f7e6cb]">
+          <div className="p-6 sm:p-8">
+            <h1 className={title}>{shop.name}</h1>
+            {address && <p className="mt-3 flex items-center gap-2 text-sm text-slate-700"><MapPin size={16} aria-hidden />{address}</p>}
+          </div>
+          <div className="hidden px-5 md:block"><Storefront /></div>
         </div>
+        <section className="space-y-4">
+          <h2 className="text-2xl font-semibold text-blue-900">{t('Choose your barber', 'Scegli il tuo barbiere')}</h2>
+          {barbers.length === 0 && <p className="text-slate-600">{t('No barbers available.', 'Nessun barbiere disponibile.')}</p>}
+          {barbers.map(barber => <BarberCard key={barber.id} barber={barber} slug={shop.slug} />)}
+        </section>
       </div>
-    </main>
+    </Page>
   )
 }

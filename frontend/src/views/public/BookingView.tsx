@@ -1,145 +1,154 @@
-import { useState } from 'react'
-import { useParams, useNavigate, useLocation } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { useMutation } from '@tanstack/react-query'
+import { ArrowLeft, ChevronRight, MessageSquareText, Scissors } from 'lucide-react'
+import { useShopBySlug } from '@/hooks/useShops'
 import { useBarberServices } from '@/hooks/useServices'
-import { useSlots } from '@/hooks/useSlots'
-import { Skeleton } from '@/components/ui/skeleton'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import api from '@/lib/api'
-import { format } from 'date-fns'
-import { it } from 'date-fns/locale'
-import type { ApiBarberService } from '@/types'
-
-interface LocationState { shopId: string; barberName: string }
+import { getDemo, isDemo } from '@/lib/demo'
+import { shopDay, t } from '@/lib/i18n'
+import type { ApiBarber, ApiShop } from '@/types'
+import { bookingUrl, calendarDay, contactNumber, price, type Booking, type Draft } from './customer'
+import { accent, BackLink, card, Failure, Loading, Page, Summary, title } from './CustomerUi'
+import TimePicker from './TimePicker'
 
 export default function BookingView() {
-  const { barberId } = useParams<{ barberId: string }>()
-  const navigate = useNavigate()
-  const state = (useLocation().state ?? {}) as LocationState
-  const [step, setStep] = useState<1|2|3>(1)
-  const [service, setService] = useState<ApiBarberService | null>(null)
-  const [date, setDate] = useState('')
+  const { barberId = '' } = useParams()
+  const [params] = useSearchParams()
+  const demo = getDemo()
+  const requested = params.get('shop') ?? ''
+  const slug = demo?.slug ?? (/^[a-z0-9-]+$/i.test(requested) ? requested : '')
+  const { data, isLoading, isError, refetch } = useShopBySlug(slug)
+  const barber = data?.barbers?.find(b => b.id === barberId && b.is_active)
+  const draft = useLocation().state?.draft as Draft | undefined
+  if (isLoading) return <Page><Loading /></Page>
+  if (!data || !barber || (isDemo && !demo)) return (
+    <Page>
+      <BackLink />
+      <Failure retry={isError ? () => refetch() : undefined}>
+        {t('Choose a barber from the shop to start a booking.', 'Scegli un barbiere dal salone per prenotare.')}
+      </Failure>
+    </Page>
+  )
+  return (
+    <BookingForm key={barberId} shop={data.shop} barber={barber}
+      draft={draft?.barberId === barberId && draft.shopId === data.shop.id ? draft : undefined} />
+  )
+}
+
+function BookingForm({ shop, barber, draft }: { shop: ApiShop; barber: ApiBarber; draft?: Draft }) {
+  const { timezone } = shop
+  const today = shopDay(timezone)
+  const [serviceId, setServiceId] = useState(draft?.service.id ?? '')
+  const [day, setDay] = useState(() => draft ? shopDay(timezone, new Date(draft.startTime)) : calendarDay(today, isDemo ? 1 : 0))
   const [slot, setSlot] = useState('')
-  const [customerName, setCustomerName] = useState('')
-  const [phone, setPhone] = useState('')
-  const [phoneErr, setPhoneErr] = useState('')
-  const [sending, setSending] = useState(false)
+  const services = useBarberServices(barber.id)
+  const active = services.data?.filter(service => service.is_active)
+  const service = active?.find(service => service.id === serviceId)
+  const step = !service ? 1 : !slot ? 2 : 3
+  const heading = useRef<HTMLHeadingElement>(null)
+  useEffect(() => { heading.current?.focus() }, [step])
 
-  const { data: services, isLoading: loadingSvc, isError: errSvc } = useBarberServices(barberId ?? '')
-  const { data: slots, isLoading: loadingSlots, isError: errSlots } =
-    useSlots(barberId ?? '', date, service?.id ?? '')
-  const today = new Date().toISOString().split('T')[0]
-
-  async function requestOtp() {
-    if (!phone.match(/^\+?[0-9]{8,15}$/)) { setPhoneErr('Numero non valido (es. +393331234567)'); return }
-    setPhoneErr(''); setSending(true)
-    try {
-      await api.post('/auth/otp/send', { phone, shopId: state.shopId })
-      navigate(`/book/${barberId}/confirm`, {
-        state: { shopId: state.shopId, barberName: state.barberName, barberId,
-          serviceId: service!.id, serviceName: service!.name, price: service!.price, startTime: slot, phone,
-          customerName: customerName.trim() || undefined },
-      })
-    } catch { setPhoneErr("Errore nell'invio dell'OTP. Riprova.") }
-    finally { setSending(false) }
+  function goBack() {
+    setSlot('')
+    if (step === 2) setServiceId('')
   }
 
-  if (step === 1) return (
-    <main className="min-h-screen bg-slate-50 text-slate-900 p-4">
-      <div className="max-w-lg mx-auto pt-6">
-        <p className="text-slate-500 text-sm mb-1">Barbiere: {state.barberName}</p>
-        <h1 className="text-2xl font-bold mb-6">Scegli il servizio</h1>
-        {loadingSvc && <div className="space-y-3">{[1,2,3].map(i => <Skeleton key={i} className="h-20 w-full" />)}</div>}
-        {errSvc && <p className="text-red-600 text-sm" role="alert">Errore nel caricamento dei servizi.</p>}
-        {!loadingSvc && services?.filter(s => s.is_active).length === 0 && (
-          <p className="text-slate-500 text-sm">Questo barbiere non ha ancora servizi disponibili.</p>
-        )}
-        <div className="space-y-3" role="radiogroup" aria-label="Scegli servizio">
-          {services?.filter(s => s.is_active).map((svc, i) => (
-            <button key={svc.id} onClick={() => { setService(svc); setStep(2) }}
-              role="radio" aria-checked={service?.id === svc.id}
-              style={{ '--stagger': i } as React.CSSProperties}
-              aria-label={`${svc.name}, ${svc.duration_minutes} minuti${svc.price ? `, €${svc.price}` : ''}`}
-              className="w-full text-left rounded-lg border border-slate-200 bg-white p-4 hover:border-blue-400 hover:shadow-sm transition-all min-h-[64px] animate-fade-in-up">
-              <div className="flex justify-between items-center">
-                <p className="font-semibold text-slate-900">{svc.name}</p>
-                {svc.price && <p className="text-blue-600 font-semibold">€{svc.price}</p>}
-              </div>
-              <p className="text-slate-500 text-sm">{svc.duration_minutes} minuti</p>
+  return (
+    <Page>
+      {step === 1 ? <BackLink to={`/shop/${shop.slug}`}>{shop.name}</BackLink> : (
+        <button onClick={goBack} className="mb-4 flex min-h-11 items-center gap-2 text-sm font-semibold text-slate-600 hover:text-blue-800">
+          <ArrowLeft size={17} aria-hidden />{step === 2 ? t('Change service', 'Cambia servizio') : t('Change time', 'Cambia orario')}
+        </button>
+      )}
+      <p className={accent}>{t('Step', 'Passaggio')} {step} / 3 · {barber.name}</p>
+      <h1 className={`${title} mb-5 mt-2`} tabIndex={-1} ref={heading}>
+        {step === 1 ? t('Choose a service', 'Scegli il servizio')
+          : step === 2 ? t('Choose a date and time', 'Scegli data e orario')
+          : t('Review your booking', 'Riepilogo')}
+      </h1>
+      {services.isLoading && <Loading />}
+      {services.isError && <Failure retry={() => services.refetch()}>{t('Could not load services.', 'Impossibile caricare i servizi.')}</Failure>}
+      {active?.length === 0 && <p>{t('No services available.', 'Nessun servizio disponibile.')}</p>}
+      {!service ? (
+        <div className="space-y-3">
+          {active?.map(item => (
+            <button key={item.id} onClick={() => { setSlot(''); setServiceId(item.id) }}
+              className="flex w-full items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm transition-colors hover:border-blue-600 sm:p-5">
+              <Scissors size={21} className="shrink-0 text-[#99452d]" aria-hidden />
+              <span className="flex-1 font-bold">{item.name}
+                <span className="mt-1 block text-sm font-normal text-slate-600">{item.duration_minutes} {t('minutes', 'minuti')}</span>
+              </span>
+              {item.price != null && <strong className="whitespace-nowrap text-blue-800">{price(item.price)}</strong>}
+              <ChevronRight className="shrink-0 text-slate-500" size={18} aria-hidden />
             </button>
           ))}
         </div>
-      </div>
-    </main>
+      ) : !slot ? (
+        <>
+          <p className="mb-5 text-slate-600">{service.name} · {service.duration_minutes} {t('min', 'min')}</p>
+          <TimePicker key={service.id} booking={{ barberId: barber.id, service, timezone }} day={day} onDay={setDay} onContinue={setSlot} />
+        </>
+      ) : (
+        <Review draft={draft} booking={{
+          shopId: shop.id, shopName: shop.name, slug: shop.slug, timezone,
+          barberId: barber.id, barberName: barber.name, service, startTime: slot,
+        }} />
+      )}
+    </Page>
   )
+}
 
-  if (step === 2) return (
-    <main className="min-h-screen bg-slate-50 text-slate-900 p-4">
-      <div className="max-w-lg mx-auto pt-6">
-        <button onClick={() => setStep(1)} className="text-slate-500 text-sm mb-4 hover:text-slate-900 min-h-[44px] flex items-center transition-colors duration-150" aria-label="Torna alla scelta del servizio">← Indietro</button>
-        <h1 className="text-2xl font-bold mb-6">Scegli data e orario</h1>
-        <div className="mb-6">
-          <label htmlFor="booking-date" className="block text-slate-500 text-sm mb-2">Data</label>
-          <Input id="booking-date" type="date" min={today} value={date}
-            onChange={e => { setDate(e.target.value); setSlot('') }} />
-        </div>
-        {date && (
-          <div>
-            <p className="text-slate-500 text-sm mb-2" id="slot-label">Orario disponibile</p>
-            {loadingSlots && <div className="grid grid-cols-3 gap-2" role="status" aria-live="polite">{[1,2,3,4,5,6].map(i => <Skeleton key={i} className="h-11" />)}</div>}
-            {errSlots && <p className="text-red-600 text-sm" role="alert">Errore nel caricamento degli slot.</p>}
-            {slots?.length === 0 && !loadingSlots && <p className="text-slate-500 text-sm">Nessuno slot disponibile per questa data.</p>}
-            <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-labelledby="slot-label">
-              {slots?.map((s, i) => (
-                <button key={s} onClick={() => setSlot(s)}
-                  role="radio" aria-checked={slot === s}
-                  style={{ '--stagger': i } as React.CSSProperties}
-                  className={`rounded-md px-3 py-2.5 text-sm font-medium transition-colors min-h-[44px] animate-fade-in-up ${slot === s ? 'bg-blue-600 text-white' : 'border border-slate-300 text-slate-700 hover:border-blue-400'}`}>
-                  {format(new Date(s), 'HH:mm')}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-        {slot && <Button onClick={() => setStep(3)} className="mt-6 w-full min-h-[44px]">Continua</Button>}
-      </div>
-    </main>
-  )
+function Review({ booking, draft }: { booking: Booking; draft?: Draft }) {
+  const navigate = useNavigate()
+  const demo = getDemo()
+  const [name, setName] = useState(draft?.customerName ?? '')
+  const [number, setNumber] = useState(draft?.phone ?? '')
+  const [invalid, setInvalid] = useState(false)
+  const sending = useRef(false)
+  const send = useMutation({
+    mutationFn: (details: Draft) => api.post('/auth/otp/send', { phone: details.phone, shopId: details.shopId }),
+  })
+
+  function requestCode() {
+    if (sending.current) return
+    const phone = demo?.phone ?? contactNumber(number)
+    if (!phone) { setInvalid(true); return }
+    const details = { ...booking, phone, customerName: demo?.name ?? (name.trim() || undefined) }
+    sending.current = true
+    send.mutate(details, {
+      onSuccess: () => navigate(bookingUrl(booking.barberId, booking.slug, true), { state: { draft: details } }),
+      onError: () => { sending.current = false },
+    })
+  }
 
   return (
-    <main className="min-h-screen bg-slate-50 text-slate-900 p-4">
-      <div className="max-w-lg mx-auto pt-6">
-        <button onClick={() => setStep(2)} className="text-slate-500 text-sm mb-4 hover:text-slate-900 min-h-[44px] flex items-center transition-colors duration-150" aria-label="Torna alla scelta dell'orario">← Indietro</button>
-        <h1 className="text-2xl font-bold mb-6">Riepilogo</h1>
-        <div className="rounded-lg border border-slate-200 bg-white p-4 space-y-2 mb-6 shadow-sm">
-          {([['Barbiere', state.barberName], ['Servizio', service?.name ?? ''],
-            ['Data', format(new Date(date + 'T00:00:00'), 'EEEE d MMMM yyyy', { locale: it })],
-            ['Ora', format(new Date(slot), 'HH:mm')]] as [string, string][]).map(([l, v]) => (
-            <div key={l} className="flex justify-between">
-              <span className="text-slate-500 text-sm">{l}</span><span className="text-slate-900 text-sm">{v}</span>
-            </div>
-          ))}
-          {service?.price && (
-            <div className="flex justify-between border-t border-slate-200 pt-2">
-              <span className="text-slate-500 text-sm">Prezzo</span>
-              <span className="text-blue-600 font-semibold">€{service.price}</span>
-            </div>
-          )}
+    <form className="space-y-5" onSubmit={event => { event.preventDefault(); requestCode() }}>
+      <Summary booking={booking} />
+      {demo ? (
+        <p className="flex items-center gap-3 rounded-xl bg-blue-50 p-4 text-sm text-blue-900">
+          <MessageSquareText size={22} className="shrink-0" aria-hidden />
+          {t('We’ll send the code to your demo inbox. No phone number needed.', 'Invieremo il codice alla posta della demo. Non serve il tuo numero di telefono.')}
+        </p>
+      ) : (
+        <div className={`${card} space-y-4`}>
+          <label className="block text-sm font-semibold">{t('Your name (optional)', 'Il tuo nome (facoltativo)')}
+            <Input id="customer-name" className="mt-2 h-12 text-base" autoComplete="name" value={name} onChange={e => setName(e.target.value)} />
+          </label>
+          <label className="block text-sm font-semibold">{t('Phone number', 'Numero di telefono')}
+            <Input id="phone" className="mt-2 h-12 text-base" type="tel" autoComplete="tel" required placeholder={t('+39 333 123 4567', '+39 333 123 4567')}
+              value={number} aria-invalid={invalid} aria-describedby={invalid ? 'phone-error' : undefined}
+              onChange={e => { setInvalid(false); setNumber(e.target.value) }} />
+          </label>
+          {invalid && <p id="phone-error" role="alert" className="text-sm text-red-700">{t('Enter a valid phone number.', 'Inserisci un numero di telefono valido.')}</p>}
         </div>
-        <div className="space-y-2 mb-4">
-          <label htmlFor="customer-name" className="block text-slate-500 text-sm">Il tuo nome</label>
-          <Input id="customer-name" type="text" placeholder="Mario Rossi" value={customerName} onChange={e => setCustomerName(e.target.value)} />
-        </div>
-        <div className="space-y-2 mb-4">
-          <label htmlFor="phone" className="block text-slate-500 text-sm">Numero di telefono</label>
-          <Input id="phone" type="tel" placeholder="+39 333 123 4567" value={phone} onChange={e => setPhone(e.target.value)}
-            aria-describedby={phoneErr ? 'phone-error' : undefined} />
-          {phoneErr && <p id="phone-error" className="text-red-600 text-xs animate-fade-in" role="alert">{phoneErr}</p>}
-        </div>
-        <Button onClick={requestOtp} disabled={sending || !phone} className="w-full min-h-[44px]">
-          {sending ? 'Invio OTP...' : 'Ricevi codice via SMS'}
-        </Button>
-      </div>
-    </main>
+      )}
+      {send.isError && <Failure>{t('Could not send the code. Try again.', 'Invio del codice non riuscito. Riprova.')}</Failure>}
+      <Button size="lg" className="w-full rounded-xl" disabled={send.isPending || send.isSuccess}>
+        {send.isPending ? t('Sending…', 'Invio…') : demo ? t('Send demo code', 'Invia codice demo') : t('Send code by SMS', 'Ricevi codice via SMS')}
+      </Button>
+    </form>
   )
 }
