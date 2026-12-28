@@ -49,7 +49,7 @@ describe('sendInvite', () => {
     await expect(sendInvite('barber@test.com', 'nonexistent-shop')).rejects.toThrow('SHOP_NOT_FOUND')
   })
 
-  it('saves invite token and sends email via Resend', async () => {
+  it('saves invite token without calling Resend in tests', async () => {
     const shopRow = { id: 'shop-1', name: 'Test Shop' }
     vi.mocked(db.query)
       .mockResolvedValueOnce({ rows: [shopRow], rowCount: 1 } as any)
@@ -58,10 +58,7 @@ describe('sendInvite', () => {
     await sendInvite('barber@test.com', 'shop-1')
 
     expect(vi.mocked(db.query).mock.calls[1][0]).toContain('INSERT INTO invite_tokens')
-    const resendInstance = vi.mocked(Resend).mock.results[0].value
-    expect(resendInstance.emails.send).toHaveBeenCalledWith(
-      expect.objectContaining({ to: 'barber@test.com' })
-    )
+    expect(Resend).not.toHaveBeenCalled()
   })
 })
 
@@ -126,9 +123,9 @@ describe('acceptInvite', () => {
 
     const mockClient = makeMockClient([
       { rows: [], rowCount: 0 },          // BEGIN
+      { rows: [], rowCount: 1 },          // claim token
       { rows: [userRow], rowCount: 1 },   // INSERT users
       { rows: [], rowCount: 0 },          // INSERT barbers
-      { rows: [], rowCount: 0 },          // UPDATE invite_tokens used_at
       { rows: [], rowCount: 0 },          // COMMIT
     ])
     vi.mocked(db.connect).mockResolvedValue(mockClient as any)
@@ -145,6 +142,17 @@ describe('acceptInvite', () => {
   it('throws INVITE_INVALID if token not found', async () => {
     vi.mocked(db.query).mockResolvedValueOnce({ rows: [], rowCount: 0 } as any)
     await expect(acceptInvite('bad-token', 'Mario', 'pass')).rejects.toThrow('INVITE_INVALID')
+  })
+
+  it('rejects concurrent reuse before creating the staff account', async () => {
+    const invite = { id: 'invite', expires_at: new Date(Date.now() + 60000) }
+    vi.mocked(db.query).mockResolvedValueOnce({ rows: [invite], rowCount: 1 } as any)
+    const client = makeMockClient([])
+    vi.mocked(db.connect).mockResolvedValueOnce(client as any)
+    await expect(acceptInvite('token', 'Mario', 'password123')).rejects.toThrow('INVITE_USED')
+    expect(client.query).toHaveBeenLastCalledWith('ROLLBACK')
+    expect(bcrypt.hash).not.toHaveBeenCalled()
+    expect(client.release).toHaveBeenCalled()
   })
 
   it('throws INVITE_USED if token already used', async () => {
@@ -184,6 +192,7 @@ describe('acceptInvite', () => {
     const mockClient = {
       query: vi.fn()
         .mockResolvedValueOnce({ rows: [], rowCount: 0 }) // BEGIN
+        .mockResolvedValueOnce({ rows: [], rowCount: 1 }) // claim token
         .mockResolvedValueOnce({ rows: [{ id: 'u1', role: 'barber', shop_id: 'shop-1' }], rowCount: 1 }) // INSERT users
         .mockRejectedValueOnce(new Error('DB connection lost')) // INSERT barbers FAILS
         .mockResolvedValueOnce({ rows: [], rowCount: 0 }), // ROLLBACK

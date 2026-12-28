@@ -152,7 +152,7 @@ describe('POST /auth/otp/send', () => {
     })
     expect(res.statusCode).toBe(200)
     expect(JSON.parse(res.body)).toMatchObject({ ok: true })
-    expect(sendOtp).toHaveBeenCalledWith('+393331234567')
+    expect(sendOtp).toHaveBeenCalledWith('+393331234567', '00000000-0000-0000-0000-000000000001')
   })
 
   it('returns 422 on missing phone', async () => {
