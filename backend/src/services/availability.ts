@@ -1,4 +1,4 @@
-import type { PoolClient } from 'pg'
+import type { PoolClient, QueryResult, QueryResultRow } from 'pg'
 import type { Temporal } from '@js-temporal/polyfill'
 import { shopDay, slotStarts } from '../lib/time'
 import { db } from '../db/pool'
@@ -44,12 +44,15 @@ export async function inTransaction<T>(work: (client: PoolClient) => Promise<T>)
   }
 }
 
-type Queryable = Pick<PoolClient, 'query'>
+interface Queryable {
+  query<T extends QueryResultRow>(sql: string, values?: unknown[]): Promise<QueryResult<T>>
+}
 
 export async function getBarber(barberId: string, user?: OwnerBarberPayload, transaction?: PoolClient) {
   // Always acquire the same parent lock before reading or editing the schedule.
   // This also covers absent weekly rows and exceptions that do not yet exist.
-  const { rows } = await (transaction ?? db).query<{
+  const source: Queryable = transaction ?? db
+  const { rows } = await source.query<{
     user_id: string; shop_id: string; timezone: string
   }>(
     `SELECT b.user_id, b.shop_id, s.timezone FROM barbers b
