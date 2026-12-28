@@ -1,0 +1,1 @@
+ALTER TABLE otp_codes ADD COLUMN shop_id uuid REFERENCES shops(id) ON DELETE CASCADE;

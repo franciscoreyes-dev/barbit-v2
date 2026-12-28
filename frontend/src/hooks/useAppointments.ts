@@ -42,22 +42,22 @@ export function useCreateAppointment(customerToken: string | null) {
   })
 }
 
-export function useCancelAppointment() {
+export function useCancelAppointment(customerToken: string | null) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (id: string) => api.delete(`/appointments/${id}`).then(r => r.data),
+    mutationFn: (id: string) => api.delete(`/appointments/${id}`, { headers: { Authorization: `Bearer ${customerToken}` } }).then(r => r.data),
     onMutate: async (id: string) => {
-      await qc.cancelQueries({ queryKey: ['appointments', 'mine'] })
-      const prev = qc.getQueryData<ApiAppointment[]>(['appointments', 'mine'])
-      qc.setQueryData<ApiAppointment[]>(['appointments', 'mine'], old =>
+      await qc.cancelQueries({ queryKey: ['appointments', 'mine', customerToken] })
+      const prev = qc.getQueryData<ApiAppointment[]>(['appointments', 'mine', customerToken])
+      qc.setQueryData<ApiAppointment[]>(['appointments', 'mine', customerToken], old =>
         old?.map(a => a.id === id ? { ...a, status: 'cancelled' as const } : a) ?? []
       )
       return { prev }
     },
     onError: (_err, _id, ctx) => {
-      if (ctx?.prev) qc.setQueryData(['appointments', 'mine'], ctx.prev)
+      if (ctx?.prev) qc.setQueryData(['appointments', 'mine', customerToken], ctx.prev)
     },
-    onSettled: () => qc.invalidateQueries({ queryKey: ['appointments', 'mine'] }),
+    onSettled: () => qc.invalidateQueries({ queryKey: ['appointments', 'mine', customerToken] }),
   })
 }
 

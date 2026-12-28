@@ -70,7 +70,7 @@ export interface ApiBarber {
 }
 
 export interface ApiScheduleDay {
-  day_of_week: number    // 0=Sun … 6=Sat (UTC)
+  day_of_week: number    // 0=Sun … 6=Sat (shop time)
   start_time: string     // 'HH:MM'
   end_time: string
   is_working: boolean
@@ -101,6 +101,7 @@ export interface ApiAppointment {
   service_name: string
   price?: string | null
   shop_name: string
+  timezone: string
   notes?: string | null
 }
 

@@ -1,4 +1,5 @@
 import 'dotenv/config'
+import { registerDemo } from './demo'
 import Fastify from 'fastify'
 import cors from '@fastify/cors'
 import { authRoutes } from './routes/auth'
@@ -23,12 +24,13 @@ export function buildApp() {
     if (error instanceof AppError) {
       reply.code(error.statusCode).send({ code: error.code })
     } else {
-      console.error(error)
+      console.error('Request failed', error.code ?? error.name)
       reply.code(500).send({ code: 'INTERNAL_SERVER_ERROR' })
     }
   })
 
   app.get('/health', async () => ({ status: 'ok' }))
+  if (process.env.DEMO_MODE === 'true') registerDemo(app)
   app.register(authRoutes, { prefix: '/auth' })
   app.register(inviteRoutes)
   app.register(shopRoutes)
@@ -48,6 +50,6 @@ if (require.main === module) {
       app.log.error(err)
       process.exit(1)
     }
-    startReminderJob()
+    if (process.env.DEMO_MODE !== 'true' && process.env.NODE_ENV !== 'test') startReminderJob()
   })
 }
