@@ -1,0 +1,46 @@
+name: Verify
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-bookworm
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: barbit_demo_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d barbit_demo_ci"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      DATABASE_URL: postgres://postgres@127.0.0.1:5432/barbit_demo_ci
+      NOTIFICATIONS: fake
+      VITE_API_URL: http://127.0.0.1:53002
+      VITE_DEMO_MODE: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+      - run: echo "JWT_SECRET=$(openssl rand -hex 48)" >> "$GITHUB_ENV"
+      - run: npm ci --prefix backend
+      - run: npm ci --prefix frontend
+      - run: npm run lint --prefix frontend
+      - run: npm run typecheck --prefix backend && npm run typecheck --prefix frontend
+      - run: npm test --prefix backend && npm test --prefix frontend
+      - run: npm run build --prefix backend && npm run build --prefix frontend
+      - run: node backend/dist/db/migrate.js
+      - run: npm run integration --prefix backend
+        env:
+          DEMO_MODE: "true"
+      - run: npx playwright install --with-deps chromium
+        working-directory: frontend
+      - run: npm run e2e --prefix frontend

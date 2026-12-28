@@ -25,6 +25,9 @@ export function buildApp() {
       reply.code(error.statusCode).send({ code: error.code })
     } else {
       console.error('Request failed', error.code ?? error.name)
+      if (error.statusCode && error.statusCode >= 400 && error.statusCode < 500) {
+        return reply.code(error.statusCode).send({ code: 'INVALID_REQUEST' })
+      }
       reply.code(500).send({ code: 'INTERNAL_SERVER_ERROR' })
     }
   })
@@ -45,7 +48,7 @@ export function buildApp() {
 if (require.main === module) {
   const app = buildApp()
   const PORT = Number(process.env.PORT) || 3000
-  app.listen({ port: PORT, host: '0.0.0.0' }, (err) => {
+  app.listen({ port: PORT, host: process.env.HOST ?? '127.0.0.1' }, (err) => {
     if (err) {
       app.log.error(err)
       process.exit(1)

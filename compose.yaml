@@ -1,0 +1,45 @@
+services:
+  db:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_DB: barbit_demo
+      POSTGRES_HOST_AUTH_METHOD: trust
+    tmpfs:
+      - /var/lib/postgresql/data
+    networks: [private]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "barbit_demo"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  api:
+    build: ./backend
+    networks: [private]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://postgres@db:5432/barbit_demo
+      DEMO_MODE: "true"
+      NOTIFICATIONS: fake
+      FRONTEND_URL: http://127.0.0.1:${BARBIT_PORT:-54173}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1))"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  web:
+    build: ./frontend
+    depends_on:
+      api:
+        condition: service_healthy
+    networks: [default, private]
+    ports:
+      - "127.0.0.1:${BARBIT_PORT:-54173}:80"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/api/health"]
+      interval: 3s
+      retries: 20
+networks:
+  private:
+    internal: true
