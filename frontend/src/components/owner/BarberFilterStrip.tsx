@@ -1,39 +1,43 @@
-import { BarberAvatar, getBarberColor } from '@/components/ui/barber-avatar'
+import { useState } from 'react'
+import { Check, Users } from 'lucide-react'
+import { useShopBarbers } from '@/hooks/useBarbers'
+import { useStaffShop } from '@/components/layout/StaffLayout'
+import { Loading, Retry } from '@/components/layout/StaffUI'
+import { t } from '@/lib/i18n'
 import type { ApiBarber } from '@/types'
+import { toggleFilter } from './calendar'
 
-interface BarberFilterStripProps {
-  barbers: ApiBarber[]
-  selectedIds: string[]
-  onToggle: (id: string) => void
-  onToggleAll: () => void
+export function useBarberFilter() {
+  const shop = useStaffShop()
+  const query = useShopBarbers(shop.id)
+  // An empty selection means all, including historical bookings for inactive staff.
+  const [selected, setSelected] = useState<string[]>([])
+  const ids = selected.filter(id => query.data?.some(b => b.id === id))
+  const filter = query.isError ? <Retry retry={query.refetch} /> : !query.data ? <Loading /> : (
+    <BarberFilterStrip barbers={query.data} ids={ids} setIds={setSelected} />
+  )
+  return { ids, filter }
 }
 
-export function BarberFilterStrip({ barbers, selectedIds, onToggle, onToggleAll }: BarberFilterStripProps) {
-  if (barbers.length <= 1) return null
-
-  const allSelected = selectedIds.length === barbers.length
-
+function BarberFilterStrip({ barbers, ids, setIds }: {
+  barbers: ApiBarber[]
+  ids: string[]
+  setIds: (ids: string[]) => void
+}) {
+  if (barbers.length < 2) return null
+  const style = 'inline-flex min-h-11 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 hover:border-blue-600 aria-pressed:border-blue-600 aria-pressed:bg-blue-50 aria-pressed:text-blue-700'
   return (
-    <div className="flex gap-2 overflow-x-auto pb-2 mb-4 -mx-1 px-1" role="group" aria-label="Filtra per barbiere">
-      <button onClick={onToggleAll}
-        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap min-h-[36px] border transition-colors duration-150 ${
-          allSelected ? 'bg-blue-100 border-blue-500 text-blue-700' : 'bg-slate-100 border-slate-200 text-slate-400'
-        }`}>
-        Tutti
+    <div className="mb-5 flex flex-wrap gap-2" role="group" aria-label={t('Filter by barber', 'Filtra per barbiere')}>
+      <button className={style} aria-pressed={!ids.length} onClick={() => setIds([])}>
+        <Users size={16} aria-hidden />{t('All', 'Tutti')}
       </button>
-      {barbers.map(b => {
-        const selected = selectedIds.includes(b.id)
-        const color = getBarberColor(b.name)
-        return (
-          <button key={b.id} onClick={() => onToggle(b.id)}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap min-h-[36px] border transition-colors duration-150 ${
-              selected ? `${color.bg} ${color.border} ${color.text}` : 'bg-slate-100 border-slate-200 text-slate-400 opacity-50'
-            }`}>
-            <BarberAvatar name={b.name} avatarUrl={b.avatar_url} size="sm" className="!w-5 !h-5 !text-[10px]" />
-            {b.name}
-          </button>
-        )
-      })}
+      {barbers.map(barber => (
+        <button key={barber.id} className={style} aria-pressed={ids.includes(barber.id)}
+          onClick={() => setIds(toggleFilter(ids, barber.id, barbers.length))}>
+          {ids.includes(barber.id) && <Check size={16} aria-hidden />}
+          {barber.name}{!barber.is_active && t(' (inactive)', ' (inattivo)')}
+        </button>
+      ))}
     </div>
   )
 }

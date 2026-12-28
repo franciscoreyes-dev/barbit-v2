@@ -1,103 +1,104 @@
-import { useState, useCallback } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { useAuth } from '@/hooks/useAuth'
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { ArrowUpRight, Power, PowerOff, Send, UserMinus } from 'lucide-react'
 import { useShopBarbers, useInviteBarber, useUpdateBarber, useDeleteBarber } from '@/hooks/useBarbers'
-import { Skeleton } from '@/components/ui/skeleton'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { useStaffShop } from '@/components/layout/StaffLayout'
+import { Failure, field, Loading, PageTitle, panel, Retry, Saved, sectionTitle } from '@/components/layout/StaffUI'
 import { BarberAvatar } from '@/components/ui/barber-avatar'
+import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
-import { Send, Power, PowerOff, Settings, Trash2 } from 'lucide-react'
+import { Input } from '@/components/ui/input'
+import { isDemo } from '@/lib/demo'
+import { t } from '@/lib/i18n'
+import type { ApiBarber } from '@/types'
 
 export default function BarbersView() {
-  const { user } = useAuth()
-  const navigate = useNavigate()
-  const { data: barbers, isLoading, isError } = useShopBarbers(user?.shopId ?? '')
-  const invite = useInviteBarber()
-  const update = useUpdateBarber(user?.shopId ?? '')
-  const remove = useDeleteBarber(user?.shopId ?? '')
-  const [email, setEmail] = useState('')
-  const [invited, setInvited] = useState(false)
-  const [confirmState, setConfirmState] = useState<{ action: () => void; title: string; desc: string } | null>(null)
-  const closeConfirm = useCallback(() => setConfirmState(null), [])
-
+  const shop = useStaffShop()
+  const barbers = useShopBarbers(shop.id)
   return (
-    <div>
-      <h1 className="text-2xl font-bold text-slate-900 mb-6">Barbieri</h1>
-      <div className="rounded-lg border border-slate-200 bg-white p-4 mb-6 shadow-sm">
-        <p className="text-slate-500 text-sm font-medium mb-3">Invita un barbiere</p>
-        <form onSubmit={async (e) => { e.preventDefault(); await invite.mutateAsync({ email }); setInvited(true); setEmail('') }}
-          className="flex gap-2">
-          <label htmlFor="invite-email" className="sr-only">Email del barbiere</label>
-          <Input id="invite-email" type="email" placeholder="email@barbiere.it" value={email}
-            onChange={e => setEmail(e.target.value)} className="flex-1" required />
-          <Button type="submit" disabled={invite.isPending || !email}>
-            <Send className="w-4 h-4 md:mr-1" /><span className="hidden md:inline">{invite.isPending ? 'Invio...' : 'Invita'}</span>
-          </Button>
-        </form>
-        {invited && <p className="text-emerald-600 text-xs mt-2 animate-fade-in" role="status">Invito inviato!</p>}
-        {invite.isError && <p className="text-red-600 text-xs mt-2 animate-fade-in" role="alert">Errore nell'invio dell'invito.</p>}
+    <div className="mx-auto max-w-5xl">
+      <PageTitle title={t('Barbers', 'Barbieri')} detail={shop.name} />
+      <div className="grid items-start gap-5 lg:grid-cols-[3fr_2fr]">
+        <div className="min-w-0 space-y-3">
+          {barbers.isLoading && <Loading />}
+          {barbers.isError && <Retry retry={barbers.refetch} />}
+          {barbers.data?.length === 0 && <p className={panel}>{t('Invite your first barber to join the shop.', 'Invita il primo barbiere nel negozio.')}</p>}
+          {barbers.data?.map(barber => <BarberRow key={barber.id} barber={barber} />)}
+        </div>
+        <Invite />
       </div>
-      {isLoading && <div className="space-y-3">{[1,2].map(i => <Skeleton key={i} className="h-16 w-full" />)}</div>}
-      {isError && <p className="text-red-600 text-sm" role="alert">Errore nel caricamento dei barbieri.</p>}
-      {!isLoading && barbers?.length === 0 && (
-        <p className="text-slate-500 text-sm">Nessun barbiere ancora. Invita il primo!</p>
-      )}
-      <div className="space-y-3">
-        {barbers?.map((b, i) => (
-          <div key={b.id} className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm animate-fade-in-up" style={{ '--stagger': i } as React.CSSProperties}>
-            <div className="flex items-center justify-between mb-2 md:mb-0">
-              <div className="flex items-center gap-3 min-w-0">
-                <BarberAvatar name={b.name} avatarUrl={b.avatar_url} />
-                <div className="min-w-0">
-                  <p className="font-medium text-slate-900 truncate">{b.name}</p>
-                  <p className={`text-xs ${b.is_active ? 'text-emerald-600' : 'text-slate-400'}`}>
-                    {b.is_active ? 'Attivo' : 'Inattivo'}
-                  </p>
-                </div>
-              </div>
-              <div className="hidden md:flex gap-2 shrink-0">
-                <Button size="sm" variant="outline"
-                  onClick={() => update.mutate({ id: b.id, is_active: !b.is_active })}
-                  disabled={update.isPending}
-                  aria-label={b.is_active ? `Disattiva ${b.name}` : `Attiva ${b.name}`}
-                  className="min-h-[36px]">
-                  {b.is_active ? <><PowerOff className="w-3.5 h-3.5 mr-1" />Disattiva</> : <><Power className="w-3.5 h-3.5 mr-1" />Attiva</>}
-                </Button>
-                <Button size="sm"
-                  onClick={() => navigate(`/owner/barbers/${b.id}`)}
-                  aria-label={`Gestisci ${b.name}`}
-                  className="min-h-[36px]"><Settings className="w-3.5 h-3.5 mr-1" />Gestisci</Button>
-                <Button size="sm" variant="destructive"
-                  onClick={() => setConfirmState({ action: () => { remove.mutate(b.id); setConfirmState(null) }, title: `Rimuovere ${b.name}?`, desc: 'Questa azione è irreversibile.' })}
-                  disabled={remove.isPending}
-                  aria-label={`Elimina ${b.name}`}
-                  className="min-h-[36px]"><Trash2 className="w-3.5 h-3.5 mr-1" />Elimina</Button>
-              </div>
-            </div>
-            <div className="flex gap-2 md:hidden">
-              <Button size="sm" variant="outline"
-                onClick={() => update.mutate({ id: b.id, is_active: !b.is_active })}
-                disabled={update.isPending}
-                aria-label={b.is_active ? `Disattiva ${b.name}` : `Attiva ${b.name}`}
-                className="min-h-[36px]">
-                {b.is_active ? <PowerOff className="w-4 h-4" /> : <Power className="w-4 h-4" />}
-              </Button>
-              <Button size="sm"
-                onClick={() => navigate(`/owner/barbers/${b.id}`)}
-                aria-label={`Gestisci ${b.name}`}
-                className="min-h-[36px] flex-1"><Settings className="w-4 h-4 mr-1" />Gestisci</Button>
-              <Button size="sm" variant="destructive"
-                onClick={() => setConfirmState({ action: () => { remove.mutate(b.id); setConfirmState(null) }, title: `Rimuovere ${b.name}?`, desc: 'Questa azione è irreversibile.' })}
-                disabled={remove.isPending}
-                aria-label={`Elimina ${b.name}`}
-                className="min-h-[36px]"><Trash2 className="w-4 h-4" /></Button>
-            </div>
-          </div>
-        ))}
-      </div>
-      <ConfirmDialog open={!!confirmState} title={confirmState?.title ?? ''} description={confirmState?.desc}
-        onConfirm={() => confirmState?.action()} onCancel={closeConfirm} confirmLabel="Elimina" variant="destructive" />
     </div>
+  )
+}
+
+function BarberRow({ barber }: { barber: ApiBarber }) {
+  const shop = useStaffShop()
+  const update = useUpdateBarber(shop.id)
+  const remove = useDeleteBarber(shop.id)
+  const [confirm, setConfirm] = useState(false)
+  const { id, name, is_active } = barber
+  const toggle = is_active ? t('Deactivate', 'Disattiva') : t('Activate', 'Attiva')
+  const busy = update.isPending || remove.isPending
+  return (
+    <article aria-label={name} className={panel}>
+      <div className="flex items-center gap-3">
+        <BarberAvatar name={name} size="lg" />
+        <div className="min-w-0">
+          <h2 className={sectionTitle}>{name}</h2>
+          <p className={`text-sm font-semibold ${is_active ? 'text-blue-700' : 'text-slate-600'}`}>
+            {is_active ? t('Active', 'Attivo') : t('Inactive', 'Inattivo')}
+          </p>
+        </div>
+      </div>
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        <Link to={`/owner/barbers/${id}`} aria-label={`${t('Manage', 'Gestisci')} ${name}`}
+          className="inline-flex min-h-11 flex-1 items-center justify-center gap-1 rounded-lg bg-blue-600 px-2 text-sm font-semibold text-white hover:bg-blue-700">
+          {t('Manage', 'Gestisci')}<ArrowUpRight size={16} aria-hidden />
+        </Link>
+        <Button variant="outline" className="min-h-11 gap-1 px-2" aria-label={`${toggle} ${name}`} disabled={busy}
+          onClick={() => { remove.reset(); update.mutate({ id, is_active: !is_active }) }}>
+          {is_active ? <PowerOff size={16} aria-hidden /> : <Power size={16} aria-hidden />}{toggle}
+        </Button>
+        {is_active && <Button variant="ghost" className="size-11 p-0 text-[#99452e]" disabled={busy}
+          aria-label={`${t('Remove', 'Rimuovi')} ${name}`} onClick={() => setConfirm(true)}>
+          <UserMinus size={17} aria-hidden />
+        </Button>}
+      </div>
+      {(update.isError || remove.isError) && <Failure />}
+      {confirm && <ConfirmDialog open variant="destructive" title={`${t('Remove', 'Rimuovere')} ${name}?`}
+        description={t('This deactivates the profile and stops new bookings.', 'Il profilo verrà disattivato e non potrà ricevere nuove prenotazioni.')}
+        confirmLabel={t('Remove', 'Rimuovi')} onCancel={() => setConfirm(false)}
+        onConfirm={() => { update.reset(); remove.mutate(id); setConfirm(false) }} />}
+    </article>
+  )
+}
+
+function Invite() {
+  const invite = useInviteBarber()
+  const [email, setEmail] = useState('')
+  return (
+    <form className={panel + ' space-y-4'} onSubmit={event => {
+      event.preventDefault()
+      invite.mutate({ email: email.trim() }, { onSuccess: () => setEmail('') })
+    }}>
+      <h2 className={sectionTitle}>{t('Invite a barber', 'Invita un barbiere')}</h2>
+      <label className={field}>
+        <span>{t('Barber email', 'Email del barbiere')}</span>
+        <Input id="invite-email" type="email" placeholder={isDemo ? 'alex@example.test' : undefined}
+          autoComplete={isDemo ? 'off' : 'email'} required value={email} disabled={invite.isPending}
+          onChange={e => { setEmail(e.target.value); invite.reset() }} />
+      </label>
+      {isDemo && <p className="text-sm text-slate-600">{t(
+        'Use a fictional address like alex@example.test. Invitations appear in the demo inbox.',
+        'Usa un indirizzo fittizio come alex@example.test. Troverai l’invito nella posta della demo.'
+      )}</p>}
+      <Button type="submit" className="min-h-11 gap-2" disabled={!email.trim() || invite.isPending}>
+        <Send size={16} aria-hidden />{invite.isPending ? t('Sending…', 'Invio…') : t('Invite', 'Invita')}
+      </Button>
+      {invite.isSuccess && <Saved>{isDemo ? t('Invitation ready in the demo inbox.', 'Invito disponibile nella posta della demo.') :
+        t('Invitation sent.', 'Invito inviato.')}</Saved>}
+      {invite.isError && <Failure>{t('Unable to invite this address. Check the email and try again.',
+        'Invito non riuscito. Controlla l’indirizzo email e riprova.')}</Failure>}
+    </form>
   )
 }

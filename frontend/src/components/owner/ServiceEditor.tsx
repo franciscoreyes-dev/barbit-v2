@@ -1,0 +1,149 @@
+import { useState } from 'react'
+import { isAxiosError } from 'axios'
+import { Pencil, Plus, PowerOff, RotateCcw, Save, Trash2 } from 'lucide-react'
+import { useAddService, useBarberServices, useDeleteService, useHardDeleteService, useReactivateService, useUpdateService } from '@/hooks/useServices'
+import { euros, Failure, field, Loading, panel, Retry, Saved, sectionTitle } from '@/components/layout/StaffUI'
+import { Button } from '@/components/ui/button'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { Input } from '@/components/ui/input'
+import { t } from '@/lib/i18n'
+import type { ApiBarberService } from '@/types'
+
+export function ServiceEditor({ barberId }: { barberId: string }) {
+  const services = useBarberServices(barberId)
+  const [editing, setEditing] = useState<ApiBarberService>()
+  const [confirm, setConfirm] = useState<{ service: ApiBarberService; permanent: boolean }>()
+  const deactivate = useDeleteService(barberId)
+  const reactivate = useReactivateService(barberId)
+  const remove = useHardDeleteService(barberId)
+  const busy = deactivate.isPending || reactivate.isPending || remove.isPending
+  const error = deactivate.error || reactivate.error || remove.error
+  const hasBookings = isAxiosError(error) && error.response?.data?.code === 'SERVICE_HAS_APPOINTMENTS'
+
+  function resetActions() {
+    deactivate.reset()
+    reactivate.reset()
+    remove.reset()
+  }
+
+  return (
+    <div className="grid items-start gap-5 lg:grid-cols-[3fr_2fr]">
+      <div className="min-w-0 space-y-4">
+        {services.isLoading && <Loading />}
+        {services.isError && <Retry retry={services.refetch} />}
+        {services.data?.length === 0 && <p className={panel}>{t('Add your first service to start taking bookings.', 'Aggiungi il primo servizio per ricevere prenotazioni.')}</p>}
+        {error && <Failure>{hasBookings ? t(
+          'This service has appointments and cannot be deleted. Deactivate it to stop new bookings.',
+          'Questo servizio ha appuntamenti e non può essere eliminato. Disattivalo per bloccare nuove prenotazioni.'
+        ) : undefined}</Failure>}
+        {[true, false].map(active => {
+          const rows = services.data?.filter(s => s.is_active === active)
+          if (!rows?.length) return null
+          return (
+            <section key={String(active)} className={panel}>
+              <h2 className={sectionTitle}>{active ? t('Bookable services', 'Servizi prenotabili') : t('Inactive services', 'Servizi disattivati')}</h2>
+              <div className="mt-2 divide-y divide-slate-100">
+                {rows.map(service => {
+                  const { id, name, price, duration_minutes } = service
+                  const toggleLabel = active ? t('Deactivate', 'Disattiva') : t('Reactivate', 'Riattiva')
+                  if (editing?.id === id) return (
+                    <ServiceForm key={id} barberId={barberId} service={editing} close={() => setEditing(undefined)} />
+                  )
+                  return (
+                    <div key={id} className="flex flex-wrap items-center justify-between gap-2 py-3 last:pb-0">
+                      <div className="min-w-0">
+                        <p className="font-bold">{name}</p>
+                        <p className="text-sm text-slate-600">{duration_minutes} min{price != null && ` · ${euros(price)}`}</p>
+                      </div>
+                      <div className="flex items-center">
+                        <Button variant="ghost" className="size-11 p-0" disabled={busy || !!editing}
+                          aria-label={`${t('Edit', 'Modifica')} ${name}`} onClick={() => { resetActions(); setEditing(service) }}>
+                          <Pencil size={16} aria-hidden />
+                        </Button>
+                        <Button variant="ghost" className="min-h-11 gap-1 px-2 text-xs" disabled={busy || !!editing}
+                          aria-label={`${toggleLabel} ${name}`} onClick={() => {
+                            resetActions()
+                            if (active) setConfirm({ service, permanent: false })
+                            else reactivate.mutate(id)
+                          }}>
+                          {active ? <PowerOff size={16} aria-hidden /> : <RotateCcw size={16} aria-hidden />}{toggleLabel}
+                        </Button>
+                        <Button variant="ghost" className="size-11 p-0 text-[#99452e]" disabled={busy || !!editing}
+                          aria-label={`${t('Delete permanently', 'Elimina definitivamente')} ${name}`}
+                          onClick={() => { resetActions(); setConfirm({ service, permanent: true }) }}>
+                          <Trash2 size={16} aria-hidden />
+                        </Button>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            </section>
+          )
+        })}
+      </div>
+      <ServiceForm barberId={barberId} />
+      {confirm && <ConfirmDialog open variant="destructive"
+        title={`${confirm.permanent ? t('Delete', 'Eliminare') : t('Deactivate', 'Disattivare')} “${confirm.service.name}”?`}
+        description={confirm.permanent ? t('This cannot be undone.', 'Questa azione è irreversibile.') :
+          t('Customers will no longer be able to book this service.', 'I clienti non potranno più prenotare questo servizio.')}
+        confirmLabel={confirm.permanent ? t('Delete', 'Elimina') : t('Deactivate', 'Disattiva')}
+        onCancel={() => setConfirm(undefined)}
+        onConfirm={() => {
+          if (confirm.permanent) remove.mutate(confirm.service.id)
+          else deactivate.mutate(confirm.service.id)
+          setConfirm(undefined)
+        }} />}
+    </div>
+  )
+}
+
+function ServiceForm({ barberId, service, close }: {
+  barberId: string
+  service?: ApiBarberService
+  close?: () => void
+}) {
+  const add = useAddService(barberId)
+  const update = useUpdateService(barberId)
+  const mutation = service ? update : add
+  const [name, setName] = useState(service?.name ?? '')
+  const [duration, setDuration] = useState(service?.duration_minutes.toString() ?? '')
+  const [price, setPrice] = useState(service?.price ?? '')
+
+  return (
+    <form className={service ? 'py-4' : panel} onChange={() => mutation.reset()} onSubmit={event => {
+      event.preventDefault()
+      const data = { name: name.trim(), duration_minutes: Number(duration), price: price ? Number(price) : undefined }
+      if (service) update.mutate({ serviceId: service.id, ...data }, { onSuccess: close })
+      else add.mutate(data, { onSuccess: () => { setName(''); setDuration(''); setPrice('') } })
+    }}>
+      <fieldset disabled={mutation.isPending} className="min-w-0 space-y-4">
+        <h2 className={sectionTitle}>{service ? t('Edit service', 'Modifica servizio') : t('Add a service', 'Aggiungi servizio')}</h2>
+        <label className={field}>
+          <span>{t('Service name', 'Nome servizio')}</span>
+          <Input required autoFocus={!!service} value={name} onChange={e => setName(e.target.value)} />
+        </label>
+        <div className="grid grid-cols-2 gap-3">
+          <label className={field}>
+            <span>{t('Duration (min)', 'Durata (min)')}</span>
+            <Input required type="number" min="1" value={duration} onChange={e => setDuration(e.target.value)} />
+          </label>
+          <label className={field}>
+            <span>{t('Price (€)', 'Prezzo (€)')}</span>
+            <Input type="number" step="0.01" min="0.01" required={service?.price != null}
+              value={price} onChange={e => setPrice(e.target.value)} />
+          </label>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button type="submit" className="min-h-11 gap-2" disabled={!name.trim() || !duration}>
+            {service ? <Save size={16} aria-hidden /> : <Plus size={16} aria-hidden />}
+            {mutation.isPending ? t('Saving…', 'Salvataggio…') : service ? t('Save', 'Salva') : t('Add service', 'Aggiungi servizio')}
+          </Button>
+          {close && <Button type="button" variant="ghost" onClick={close}>{t('Cancel', 'Annulla')}</Button>}
+          {add.isSuccess && <Saved>{t('Service added', 'Servizio aggiunto')}</Saved>}
+        </div>
+        {mutation.isError && <Failure />}
+      </fieldset>
+    </form>
+  )
+}
