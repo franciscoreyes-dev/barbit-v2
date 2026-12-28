@@ -1,4 +1,61 @@
 import type { FastifyInstance } from 'fastify'
-export function registerDemo(_app: FastifyInstance) {
-  throw new Error('Demo is not configured')
+import { z } from 'zod'
+import { db } from './db/pool'
+import { currentDemo, demoDatabase, demoScope } from './demo/context'
+import { cleanupSessions, createSession, lookupSession } from './demo/sessions'
+import { AppError } from './lib/errors'
+import { signToken } from './lib/jwt'
+
+const roleSchema = z.enum(['customer', 'barber', 'owner'])
+const sessionBody = z.object({ role: roleSchema })
+
+async function sessionInfo(sessionId: string, role: z.infer<typeof roleSchema>) {
+  const { rows } = await db.query(`
+    SELECT s.id AS "shopId", s.slug, s.timezone, b.id AS "barberId", c.name, c.phone,
+           c.id AS customer_id, b.user_id AS barber_id, o.id AS owner_id
+    FROM shops s JOIN users o ON o.shop_id = s.id AND o.email = 'owner@officina.example'
+    JOIN users u ON u.shop_id = s.id AND u.email = 'barber@officina.example'
+    JOIN barbers b ON b.user_id = u.id
+    JOIN customers c ON c.shop_id = s.id AND c.phone = '+390000000001'
+  `)
+  if (!rows.length) throw new AppError('DEMO_EXPIRED', 401)
+  const { customer_id, barber_id, owner_id, ...info } = rows[0]
+  const token = role === 'customer'
+    ? signToken({ customerId: customer_id, shopId: info.shopId })
+    : signToken({ userId: role === 'owner' ? owner_id : barber_id, role, shopId: info.shopId })
+  return { sessionId, role, token, ...info, expiresAt: new Date(currentDemo()!.expiresAt).toISOString() }
+}
+
+export function registerDemo(app: FastifyInstance) {
+  demoDatabase()
+  app.addHook('preHandler', (request, reply, done) => {
+    const url = request.routeOptions.url
+    if (url === '/health' || request.method === 'OPTIONS') return done()
+    reply.header('Cache-Control', 'no-store')
+    const id = request.headers['x-demo-session']
+    if (url === '/demo/session' && id === undefined) return done()
+    lookupSession(id).then(scope => demoScope.run(scope, done), done)
+  })
+
+  for (const url of ['/demo/session', '/demo/reset']) {
+    app.post(url, async (request) => {
+      const body = sessionBody.safeParse(request.body)
+      if (!body.success) throw new AppError('VALIDATION_ERROR', 422)
+      const id = request.headers['x-demo-session']
+      if (url === '/demo/session' && typeof id === 'string') return sessionInfo(id, body.data.role)
+      const { sessionId, scope } = await createSession(url === '/demo/reset' ? currentDemo() : undefined)
+      return demoScope.run(scope, () => sessionInfo(sessionId, body.data.role))
+    })
+  }
+
+  app.get('/demo/inbox', async () => {
+    const { rows } = await db.query('SELECT item FROM demo_inbox ORDER BY id DESC')
+    return rows.map(row => row.item)
+  })
+
+  const timer = setInterval(() => {
+    cleanupSessions().catch(() => app.log.error('Demo cleanup failed'))
+  }, 60_000)
+  timer.unref()
+  app.addHook('onClose', async () => clearInterval(timer))
 }

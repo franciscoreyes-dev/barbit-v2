@@ -1,13 +1,9 @@
-import { Resend } from 'resend'
+import { sendInvitation } from './notifications'
 import { randomUUID } from 'crypto'
 import bcrypt from 'bcrypt'
 import { db } from '../db/pool'
 import { AppError } from '../lib/errors'
 import { signToken } from '../lib/jwt'
-
-function getResend(): InstanceType<typeof Resend> {
-  return new Resend(process.env.RESEND_API_KEY!)
-}
 
 export async function sendInvite(email: string, shopId: string): Promise<void> {
   const shopRes = await db.query('SELECT id, name FROM shops WHERE id = $1', [shopId])
@@ -22,14 +18,7 @@ export async function sendInvite(email: string, shopId: string): Promise<void> {
     [email, shopId, token, expiresAt]
   )
 
-  const resend = getResend()
-  const inviteUrl = `${process.env.FRONTEND_URL ?? 'http://localhost:5173'}/invite/${token}`
-  await resend.emails.send({
-    from: 'Barbit <noreply@barbit.app>',
-    to: email,
-    subject: `Sei stato invitato a unirti a ${shop.name} su Barbit`,
-    html: `<p>Clicca <a href="${inviteUrl}">qui</a> per accettare l'invito.</p>`,
-  })
+  await sendInvitation(email, shop.name, token)
 }
 
 export async function getInviteInfo(token: string): Promise<{ email: string; shopName: string }> {
@@ -63,6 +52,11 @@ export async function acceptInvite(token: string, name: string, password: string
   const client = await db.connect()
   try {
     await client.query('BEGIN')
+    const claimed = await client.query(
+      'UPDATE invite_tokens SET used_at = now() WHERE id = $1 AND used_at IS NULL AND expires_at > now()',
+      [invite.id]
+    )
+    if (!claimed.rowCount) throw new AppError('INVITE_USED', 409)
     const passwordHash = await bcrypt.hash(password, 12)
 
     const userRes = await client.query(
@@ -75,11 +69,6 @@ export async function acceptInvite(token: string, name: string, password: string
     await client.query(
       `INSERT INTO barbers (user_id, shop_id, name) VALUES ($1, $2, $3)`,
       [user.id, invite.shop_id, name]
-    )
-
-    await client.query(
-      `UPDATE invite_tokens SET used_at = now() WHERE id = $1`,
-      [invite.id]
     )
 
     await client.query('COMMIT')

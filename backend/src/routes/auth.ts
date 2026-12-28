@@ -17,15 +17,15 @@ const loginSchema = z.object({
 })
 
 const otpSendSchema = z.object({
-  phone: z.string().min(10),
+  phone: z.string().min(10).max(20),
   shopId: z.string().uuid(),
 })
 
 const otpVerifySchema = z.object({
-  phone: z.string().min(10),
-  code: z.string().length(6),
+  phone: z.string().min(10).max(20),
+  code: z.string().regex(/^\d{6}$/),
   shopId: z.string().uuid(),
-  name: z.string().min(1).optional(),
+  name: z.string().trim().min(1).max(100).optional(),
 })
 
 export async function authRoutes(app: FastifyInstance) {
@@ -52,7 +52,7 @@ export async function authRoutes(app: FastifyInstance) {
     if (!parsed.success) {
       return reply.code(422).send({ code: 'VALIDATION_ERROR', errors: parsed.error.flatten() })
     }
-    await sendOtp(parsed.data.phone)
+    await sendOtp(parsed.data.phone, parsed.data.shopId)
     return reply.send({ ok: true })
   })
 

@@ -36,10 +36,10 @@ function makeMockClient(responses: Array<{ rows: unknown[]; rowCount: number }>)
 describe('sendOtp', () => {
   beforeEach(() => vi.clearAllMocks())
 
-  it('invalidates prior codes, inserts new OTP hash, and calls Twilio', async () => {
-    vi.mocked(db.query).mockResolvedValue({ rows: [], rowCount: 0 } as any)
+  it('scopes invalidation and insertion to the shop and never calls Twilio in tests', async () => {
+    vi.mocked(db.query).mockResolvedValue({ rows: [], rowCount: 1 } as any)
 
-    await sendOtp('+393331234567')
+    await sendOtp('+393331234567', 'shop-1')
 
     // First query: invalidate prior codes
     expect(vi.mocked(db.query).mock.calls[0][0]).toContain('UPDATE otp_codes SET used_at')
@@ -51,11 +51,15 @@ describe('sendOtp', () => {
     expect(storedCode).toHaveLength(64) // SHA-256 hex = 64 chars
     expect(storedCode).toMatch(/^[a-f0-9]+$/)
 
-    // Twilio was called with the correct phone number
-    const twilioInstance = vi.mocked(twilio).mock.results[0].value
-    expect(twilioInstance.messages.create).toHaveBeenCalledWith(
-      expect.objectContaining({ to: '+393331234567' })
-    )
+    expect(vi.mocked(db.query).mock.calls[0][1]).toEqual(['+393331234567', 'shop-1'])
+    expect(vi.mocked(db.query).mock.calls[1][1]?.[3]).toBe('shop-1')
+    expect(twilio).not.toHaveBeenCalled()
+  })
+
+  it('rejects a foreign shop without delivering a code', async () => {
+    vi.mocked(db.query).mockResolvedValue({ rows: [], rowCount: 0 } as any)
+    await expect(sendOtp('+393331234567', 'foreign')).rejects.toThrow('SHOP_NOT_FOUND')
+    expect(twilio).not.toHaveBeenCalled()
   })
 })
 
@@ -71,7 +75,7 @@ describe('verifyOtp', () => {
 
     const mockClient = makeMockClient([
       { rows: [], rowCount: 0 },             // BEGIN
-      { rows: [], rowCount: 0 },             // UPDATE used_at
+      { rows: [], rowCount: 1 },             // UPDATE used_at
       { rows: [customerRow], rowCount: 1 },  // INSERT customer
       { rows: [], rowCount: 0 },             // COMMIT
     ])
@@ -90,6 +94,16 @@ describe('verifyOtp', () => {
     await expect(verifyOtp('+393331234567', '000000', 'shop-1')).rejects.toThrow('OTP_INVALID')
   })
 
+  it('rolls back when a concurrent request has already used the code', async () => {
+    const otp = { id: 'otp-1', expires_at: new Date(Date.now() + 60000) }
+    vi.mocked(db.query).mockResolvedValueOnce({ rows: [otp], rowCount: 1 } as any)
+    const client = makeMockClient([])
+    vi.mocked(db.connect).mockResolvedValueOnce(client as any)
+    await expect(verifyOtp('+393331234567', '123456', 'shop-1')).rejects.toThrow('OTP_INVALID')
+    expect(client.query).toHaveBeenLastCalledWith('ROLLBACK')
+    expect(client.release).toHaveBeenCalled()
+  })
+
   it('throws OTP_EXPIRED if expires_at is in the past', async () => {
     const expired = { id: 'otp-1', expires_at: new Date(Date.now() - 1000) }
     vi.mocked(db.query).mockResolvedValueOnce({ rows: [expired], rowCount: 1 } as any)
@@ -105,7 +119,7 @@ describe('verifyOtp', () => {
 
     const mockClient = makeMockClient([
       { rows: [], rowCount: 0 },
-      { rows: [], rowCount: 0 },
+      { rows: [], rowCount: 1 },
       { rows: [customerRow], rowCount: 1 },
       { rows: [], rowCount: 0 },
     ])
@@ -116,5 +130,7 @@ describe('verifyOtp', () => {
     const expectedHash = createHash('sha256').update('123456').digest('hex')
     const dbCallArgs = vi.mocked(db.query).mock.calls[0][1] as string[]
     expect(dbCallArgs[1]).toBe(expectedHash)
+    expect(dbCallArgs[2]).toBe('shop-1')
+    expect(vi.mocked(db.query).mock.calls[0][0]).toContain('shop_id = $3')
   })
 })
