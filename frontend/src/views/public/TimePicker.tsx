@@ -28,6 +28,8 @@ export default function TimePicker({ booking, day, onDay, onContinue, taken }: P
   const slots = taken ? query.data?.filter(value => Date.parse(value) !== Date.parse(taken)) : query.data
   const refreshing = query.isFetching || query.isPending
 
+  const canContinue = valid && !refreshing && !query.isError && !!slot && !!slots?.includes(slot)
+
   function selectDay(value: string) {
     setSlot('')
     onDay(value)
@@ -61,13 +63,11 @@ export default function TimePicker({ booking, day, onDay, onContinue, taken }: P
             </div>
           ) : <p className="text-sm text-slate-600">{t('No times left. Try a different day.', 'Nessun orario disponibile. Prova un altro giorno.')}</p>}
       </div>
-      {valid && !refreshing && !query.isError && slots?.includes(slot) && (
-        <div className="sticky bottom-2">
-          <Button size="lg" className="w-full" onClick={() => onContinue(slot)}>
-            <ArrowRight size={17} aria-hidden />{t('Continue', 'Continua')} · {shopTime(slot, timezone)}
-          </Button>
-        </div>
-      )}
+      <div className="booking-bar">
+        <Button size="lg" className="w-full" disabled={!canContinue} onClick={() => onContinue(slot)}>
+          <ArrowRight size={17} aria-hidden />{t('Continue', 'Continua')}{canContinue && <span key={slot} className="selection-value">· {shopTime(slot, timezone)}</span>}
+        </Button>
+      </div>
     </div>
   )
 }

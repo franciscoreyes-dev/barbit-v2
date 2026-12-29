@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { inboxKey } from './useInbox'
 import api from '@/lib/api'
 import { decodeJwt } from '@/lib/auth'
 import type { ApiAppointment, ApiBarberAppointment, ApiShopAppointment } from '@/types'
@@ -37,9 +38,11 @@ function useRefreshBookings() {
 }
 
 export function useCreateAppointment(customerToken: string | null) {
+  const qc = useQueryClient()
   return useMutation({
     mutationFn: (data: { barberId: string; serviceId: string; startTime: string }) =>
       api.post<{ id: string; start_time: string; end_time: string }>('/appointments', data, customerAuth(customerToken)).then(r => r.data),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: inboxKey }) },
     onSettled: useRefreshBookings(),
   })
 }

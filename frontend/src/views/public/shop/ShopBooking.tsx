@@ -77,7 +77,9 @@ export default function ShopBooking({ shop, barbers, onBook, backLink }: ShopPro
           <ServiceInfo service={s} />
         </>}
       </ChoiceGrid> : <p role="status">{t('No services available.', 'Nessun servizio disponibile.')}</p>}
-      <BookingButton barber={barber} service={service} onBook={onBook} showPending />
+      <div className="booking-bar">
+        <BookingButton barber={barber} service={service} onBook={onBook} showPending />
+      </div>
     </section>
   </div>
 }

@@ -50,7 +50,7 @@ function render(view: ReactElement, route: string, path: string, state?: object)
   })
   client.setQueryData(['barbers', 'first', 'services'], [service, { ...service, id: 'old', name: 'Archived', is_active: false }])
   client.setQueryData(['barbers', 'first', 'slots', { date: '2099-03-02', serviceId: 'cut' }], [draft.startTime, '2099-03-02T09:00:00Z'])
-  client.setQueryData(['demo', 'inbox', 'visitor', draft.startTime], [
+  client.setQueryData(['demo', 'inbox', 'visitor'], [
     { kind: 'confirmation' }, { kind: 'otp', code: '246810' }, { kind: 'otp', code: '111111' },
   ])
   client.setQueryData(['appointments', 'mine', 'verified'], [

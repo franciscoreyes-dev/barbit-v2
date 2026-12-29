@@ -5,7 +5,8 @@ import { useQuery, useMutation } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { Button } from '@/components/ui/button'
+import { ActionButton } from '@/components/ui/action-button'
+import { useNotify } from '@/components/ui/feedback'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { PhotoSplit } from '@/components/layout/PhotoSplit'
@@ -23,6 +24,7 @@ type AcceptForm = z.infer<typeof acceptSchema>
 export default function InviteView() {
   const { token } = useParams<{ token: string }>()
   const navigate = useNavigate()
+  const notify = useNotify()
   const { login } = useAuth()
 
   const { data, isLoading, error } = useQuery({
@@ -42,6 +44,7 @@ export default function InviteView() {
     onSuccess: ({ token: jwt }) => {
       const demo = getDemo()
       if (demo) sessionStorage.setItem('demo', JSON.stringify({ ...demo, role:'barber', token:jwt }))
+      notify(t('Account activated', 'Account attivato'))
       login(jwt)
       navigate('/barber/calendar')
     },
@@ -81,9 +84,10 @@ export default function InviteView() {
           <Input id="password" type="password" {...register('password')} />
           {errors.password && <p className="text-red-600 text-xs">{errors.password.message}</p>}
         </div>
-        <Button size="lg" type="submit" className="w-full" disabled={mutation.isPending}>
-          {mutation.isPending ? t('Activating…','Attivazione…') : t('Activate account','Attiva account')}
-        </Button>
+        <ActionButton size="lg" type="submit" className="w-full" mutation={mutation}
+          pendingLabel={t('Activating…','Attivazione…')} successLabel={t('Account activated', 'Account attivato')}>
+          {t('Activate account','Attiva account')}
+        </ActionButton>
         {mutation.error && (
           <p className="text-red-600 text-sm animate-fade-in" role="alert">{t('Activation failed. Try again.', 'Attivazione fallita. Riprova.')}</p>
         )}

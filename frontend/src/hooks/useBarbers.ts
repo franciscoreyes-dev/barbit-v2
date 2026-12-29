@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { inboxKey } from './useInbox'
 import api from '@/lib/api'
 import type { ApiBarber } from '@/types'
 
@@ -11,7 +12,9 @@ export function useShopBarbers(shopId: string) {
 }
 
 export function useInviteBarber() {
+  const qc = useQueryClient()
   return useMutation({
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: inboxKey }) },
     mutationFn: (data: { email: string }) => api.post('/barbers/invite', data).then(r => r.data),
   })
 }

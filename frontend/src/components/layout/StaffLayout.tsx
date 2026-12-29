@@ -27,7 +27,7 @@ export function StaffLayout({ items }: { items: Item[] }) {
 
   return (
     <div className="[&_:focus]:scroll-mb-24">
-      <div className="border-slate-200 bg-[var(--paper)] md:border-b">
+      <div className="staff-menu border-slate-200 bg-[var(--paper)] md:border-b">
         <div className="frame-width flex items-center justify-between md:py-2">
           <nav aria-label={t('Staff navigation', 'Navigazione staff')}
             className="safe-bottom fixed inset-x-0 bottom-0 z-30 flex border-t border-slate-200 bg-white px-1 md:static md:bg-transparent md:gap-1 md:border-0 md:px-0">

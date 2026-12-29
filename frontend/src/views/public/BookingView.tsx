@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { useMutation } from '@tanstack/react-query'
+import { inboxKey } from '@/hooks/useInbox'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, MessageSquareText } from 'lucide-react'
 import { useShopBySlug } from '@/hooks/useShops'
 import { useBarberServices } from '@/hooks/useServices'
-import { Button } from '@/components/ui/button'
+import { ActionButton } from '@/components/ui/action-button'
 import { Input } from '@/components/ui/input'
 import api from '@/lib/api'
 import { getDemo, isDemo } from '@/lib/demo'
@@ -110,6 +111,7 @@ function BookingForm({ shop, barber, draft }: { shop: ApiShop; barber: ApiBarber
 }
 
 function Review({ booking, draft }: { booking: Booking; draft?: Draft }) {
+  const client = useQueryClient()
   const navigate = useNavigate()
   const demo = getDemo()
   const [name, setName] = useState(draft?.customerName ?? '')
@@ -127,7 +129,10 @@ function Review({ booking, draft }: { booking: Booking; draft?: Draft }) {
     const details = { ...booking, phone, customerName: demo?.name ?? (name.trim() || undefined) }
     sending.current = true
     send.mutate(details, {
-      onSuccess: () => navigate(bookingUrl(booking.barberId, booking.slug, true), { state: { draft: details } }),
+      onSuccess: async () => {
+        if (demo) await client.invalidateQueries({ queryKey: inboxKey })
+        navigate(bookingUrl(booking.barberId, booking.slug, true), { state: { draft: details } })
+      },
       onError: () => { sending.current = false },
     })
   }
@@ -154,9 +159,12 @@ function Review({ booking, draft }: { booking: Booking; draft?: Draft }) {
         </div>
       )}
       {send.isError && <Failure>{t('Could not send the code. Try again.', 'Invio del codice non riuscito. Riprova.')}</Failure>}
-      <Button size="lg" className="w-full" disabled={send.isPending || send.isSuccess}>
-        {send.isPending ? t('Sending…', 'Invio…') : demo ? t('Send demo code', 'Invia codice demo') : t('Send code by SMS', 'Ricevi codice via SMS')}
-      </Button>
+      <div className="booking-bar">
+        <ActionButton size="lg" className="w-full" mutation={send}
+          pendingLabel={t('Sending…', 'Invio…')} successLabel={t('Code sent', 'Codice inviato')}>
+          {demo ? t('Send demo code', 'Invia codice demo') : t('Send code by SMS', 'Ricevi codice via SMS')}
+        </ActionButton>
+      </div>
     </form>
   )
 }

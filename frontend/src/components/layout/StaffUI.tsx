@@ -49,10 +49,6 @@ export function Retry({ retry, message }: { retry: () => void; message?: string 
   )
 }
 
-export function Saved({ children }: { children?: ReactNode }) {
-  return <p role="status" className="text-sm font-semibold text-blue-700">{children ?? t('Saved', 'Salvato')}</p>
-}
-
 const currency = new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR' })
 export function euros(value: string | number) {
   return currency.format(Number(value))

@@ -1,9 +1,11 @@
+import { ActionButton } from '@/components/ui/action-button'
+import { useNotify } from '@/components/ui/feedback'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight, Power, PowerOff, Send, UserMinus } from 'lucide-react'
 import { useShopBarbers, useInviteBarber, useUpdateBarber, useDeleteBarber } from '@/hooks/useBarbers'
 import { useStaffShop } from '@/components/layout/StaffLayout'
-import { Failure, field, Loading, PageTitle, panel, Retry, Saved, sectionTitle } from '@/components/layout/StaffUI'
+import { Failure, field, Loading, PageTitle, panel, Retry, sectionTitle } from '@/components/layout/StaffUI'
 import { BarberAvatar } from '@/components/ui/barber-avatar'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
@@ -33,6 +35,7 @@ export default function BarbersView() {
 
 function BarberRow({ barber }: { barber: ApiBarber }) {
   const shop = useStaffShop()
+  const notify = useNotify()
   const update = useUpdateBarber(shop.id)
   const remove = useDeleteBarber(shop.id)
   const [confirm, setConfirm] = useState(false)
@@ -55,20 +58,25 @@ function BarberRow({ barber }: { barber: ApiBarber }) {
           className={buttonVariants({ className: 'max-[381px]:col-span-2 px-2' })}>
           <ArrowUpRight size={16} aria-hidden />{t('Manage', 'Gestisci')}
         </Link>
-        <Button variant="outline" className="min-h-11 gap-1 px-2" aria-label={`${toggle} ${name}`} disabled={busy}
+        <ActionButton variant="outline" mutation={update} pendingLabel={t('Updating…', 'Aggiornamento…')}
+          successLabel={update.variables?.is_active ? t('Activated', 'Attivato') : t('Deactivated', 'Disattivato')}
+          className="min-h-11 gap-1 px-2" aria-label={`${toggle} ${name}`} disabled={busy}
           onClick={() => { remove.reset(); update.mutate({ id, is_active: !is_active }) }}>
           {is_active ? <PowerOff size={16} aria-hidden /> : <Power size={16} aria-hidden />}{toggle}
-        </Button>
+        </ActionButton>
         {is_active && <Button variant="ghost" className="size-11 p-0 text-red-700" disabled={busy}
           aria-label={`${t('Remove', 'Rimuovi')} ${name}`} onClick={() => setConfirm(true)}>
           <UserMinus size={17} aria-hidden />
         </Button>}
       </div>
       {(update.isError || remove.isError) && <Failure />}
-      {confirm && <ConfirmDialog open variant="destructive" title={`${t('Remove', 'Rimuovere')} ${name}?`}
+      {confirm && <ConfirmDialog open pending={remove.isPending} variant="destructive" title={`${t('Remove', 'Rimuovere')} ${name}?`}
         description={t('This deactivates the profile and stops new bookings.', 'Il profilo verrà disattivato e non potrà ricevere nuove prenotazioni.')}
         confirmLabel={t('Remove', 'Rimuovi')} onCancel={() => setConfirm(false)}
-        onConfirm={() => { update.reset(); remove.mutate(id); setConfirm(false) }} />}
+        onConfirm={() => { update.reset(); remove.mutate(id, {
+          onSuccess: () => notify(t('Barber removed', 'Barbiere rimosso')),
+          onSettled: () => setConfirm(false),
+        }) }} />}
     </article>
   )
 }
@@ -92,11 +100,10 @@ function Invite() {
         'Use a fictional address like alex@example.test. Invitations appear in the demo inbox.',
         'Usa un indirizzo fittizio come alex@example.test. Troverai l’invito nella posta della demo.'
       )}</p>}
-      <Button type="submit" className="w-full" disabled={!email.trim() || invite.isPending}>
-        <Send size={16} aria-hidden />{invite.isPending ? t('Sending…', 'Invio…') : t('Invite', 'Invita')}
-      </Button>
-      {invite.isSuccess && <Saved>{isDemo ? t('Invitation ready in the demo inbox.', 'Invito disponibile nella posta della demo.') :
-        t('Invitation sent.', 'Invito inviato.')}</Saved>}
+      <ActionButton type="submit" mutation={invite} pendingLabel={t('Sending…', 'Invio…')}
+        successLabel={isDemo ? t('Invitation ready in the demo inbox.', 'Invito disponibile nella posta della demo.') : t('Invitation sent', 'Invito inviato')} className="w-full" disabled={!email.trim() || invite.isPending}>
+        <Send size={16} aria-hidden />{t('Invite', 'Invita')}
+      </ActionButton>
       {invite.isError && <Failure>{t('Unable to invite this address. Check the email and try again.',
         'Invito non riuscito. Controlla l’indirizzo email e riprova.')}</Failure>}
     </form>

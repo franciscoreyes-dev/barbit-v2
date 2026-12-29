@@ -191,6 +191,7 @@
   margin-bottom: var(--space-12);
 }
 .shop-study[data-design=Cobalt] .shop-toolbar {
+  position: sticky; top: 0; z-index: 40; background: var(--paper);
   width: 100%;
   padding-inline: calc((100% - var(--content-width)) / 2);
   font-family: var(--type);

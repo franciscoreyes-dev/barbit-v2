@@ -3,7 +3,8 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { useMutation } from '@tanstack/react-query'
 import { useNavigate, Link } from 'react-router-dom'
-import { Button } from '@/components/ui/button'
+import { ActionButton } from '@/components/ui/action-button'
+import { useNotify } from '@/components/ui/feedback'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { PhotoSplit } from '@/components/layout/PhotoSplit'
@@ -21,6 +22,7 @@ type LoginForm = z.infer<typeof loginSchema>
 
 export default function LoginView() {
   const navigate = useNavigate()
+  const notify = useNotify()
   const { login } = useAuth()
 
   const { register, handleSubmit, formState: { errors } } = useForm<LoginForm>({
@@ -31,6 +33,7 @@ export default function LoginView() {
     mutationFn: (data: LoginForm) =>
       api.post<{ token: string }>('/auth/login', data).then(r => r.data),
     onSuccess: ({ token }) => {
+      notify('Accesso effettuato')
       login(token)
       const stored = getStoredUser()
       navigate(stored?.role === 'barber' ? '/barber/calendar' : '/owner/dashboard')
@@ -54,9 +57,10 @@ export default function LoginView() {
         {mutation.error && (
           <p className="text-red-600 text-sm animate-fade-in" role="alert">Credenziali non valide</p>
         )}
-        <Button size="lg" type="submit" className="w-full" disabled={mutation.isPending}>
-          {mutation.isPending ? 'Accesso in corso...' : 'Accedi'}
-        </Button>
+        <ActionButton size="lg" type="submit" className="w-full" mutation={mutation}
+          pendingLabel={'Accesso in corso…'} successLabel={'Accesso effettuato'}>
+          {'Accedi'}
+        </ActionButton>
         <p className="text-center text-slate-500 text-sm">
           Nessun account?{' '}
           <Link to="/auth/register" className="text-blue-600 hover:underline">Registra il tuo negozio</Link>

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CalendarDays, Clock3, MapPin, Scissors } from 'lucide-react'
 import { isAxiosError } from 'axios'
+import { useNotify } from '@/components/ui/feedback'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { useCancelAppointment, useMyAppointments } from '@/hooks/useAppointments'
@@ -59,6 +60,7 @@ export default function MyAppointmentsView() {
   const demo = getDemo()
   const token = customerToken() ?? (demo?.role === 'customer' ? demo.token : null)
   const appointments = useMyAppointments(token)
+  const notify = useNotify()
   const cancel = useCancelAppointment(token)
   const [selected, setSelected] = useState<ApiAppointment | null>(null)
   const [now, setNow] = useState(Date.now)
@@ -79,9 +81,16 @@ export default function MyAppointmentsView() {
 
   function confirm() {
     if (!selected || cancel.isPending) return
-    setSelected(null)
     setNow(Date.now())
-    if (canCancel(selected, Date.now())) cancel.mutate(selected.id)
+    if (!canCancel(selected, Date.now())) {
+      setSelected(null)
+      notify(t('The cancellation window has closed.', 'Il termine di annullamento è scaduto.'), true)
+      return
+    }
+    cancel.mutate(selected.id, {
+      onSuccess: () => notify(t('Appointment cancelled.', 'Appuntamento annullato.')),
+      onSettled: () => setSelected(null),
+    })
   }
 
   return (
@@ -103,7 +112,6 @@ export default function MyAppointmentsView() {
         </div>
       )}
       {cancel.isError && <Failure>{t('Could not cancel. Check the appointment and try again.', 'Annullamento non riuscito. Controlla l’appuntamento e riprova.')}</Failure>}
-      {cancel.isSuccess && <p role="status" className="rounded-xl bg-blue-50 p-4 text-slate-900">{t('Appointment cancelled.', 'Appuntamento annullato.')}</p>}
       {!expired && [
         { heading: t('Upcoming', 'In programma'), items: upcoming },
         { heading: t('History', 'Storico'), items: history },
@@ -115,7 +123,7 @@ export default function MyAppointmentsView() {
           ))}
         </section>
       ))}
-      <ConfirmDialog open={!!selected} onCancel={() => setSelected(null)} onConfirm={confirm}
+      <ConfirmDialog pending={cancel.isPending} open={!!selected} onCancel={() => setSelected(null)} onConfirm={confirm}
         title={t('Cancel this appointment?', 'Annullare questo appuntamento?')}
         description={selected ? `${selected.service_name} · ${longDate(selected.start_time, selected.timezone)} · ${shopTime(selected.start_time, selected.timezone)}` : undefined}
         confirmLabel={t('Yes, cancel', 'Sì, annulla')} variant="destructive" />

@@ -1,3 +1,5 @@
+import { ActionButton } from '@/components/ui/action-button'
+import { useNotify } from '@/components/ui/feedback'
 import { isAxiosError } from 'axios'
 import { Save } from 'lucide-react'
 import { useForm } from 'react-hook-form'
@@ -5,7 +7,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { useUpdateShop } from '@/hooks/useShops'
 import { useStaffShop } from '@/components/layout/StaffLayout'
-import { Failure, field, PageTitle, panel, Saved } from '@/components/layout/StaffUI'
+import { Failure, field, PageTitle, panel } from '@/components/layout/StaffUI'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { t } from '@/lib/i18n'
@@ -36,6 +38,7 @@ const fields = [
 ] as const
 
 export default function SettingsView() {
+  const notify = useNotify()
   const shop = useStaffShop()
   const update = useUpdateShop(shop.id)
   const { register, handleSubmit, reset, setError, formState: { errors, isDirty, dirtyFields } } = useForm<Form>({
@@ -79,13 +82,12 @@ export default function SettingsView() {
           {t('Calendar, hours and reports use the shop time zone.', 'Calendario, orari e statistiche usano il fuso orario del negozio.')}
         </p>
         <div className="mt-5 flex flex-wrap items-center gap-3">
-          <Button type="submit" disabled={!isDirty || update.isPending} className="min-h-11 gap-2">
-            <Save size={16} aria-hidden />{update.isPending ? t('Saving…', 'Salvataggio…') : t('Save', 'Salva')}
-          </Button>
-          {isDirty && <Button type="button" variant="ghost" disabled={update.isPending} onClick={() => { reset(); update.reset() }}>
+          <ActionButton type="submit" mutation={update} disabled={!isDirty || update.isPending} className="min-h-11 gap-2">
+            <Save size={16} aria-hidden />{t('Save', 'Salva')}
+          </ActionButton>
+          {isDirty && <Button type="button" variant="ghost" disabled={update.isPending} onClick={() => { reset(); update.reset(); notify(t('Changes discarded', 'Modifiche annullate')) }}>
             {t('Discard changes', 'Annulla modifiche')}
           </Button>}
-          {update.isSuccess && <Saved />}
           {update.isError && <Failure>{taken ? t('This shop name is taken. Choose another.', 'Nome negozio già in uso. Scegline un altro.') : undefined}</Failure>}
         </div>
       </form>

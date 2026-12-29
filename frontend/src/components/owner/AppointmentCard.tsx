@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Button } from '@/components/ui/button'
+import { ActionButton } from '@/components/ui/action-button'
+import { useNotify } from '@/components/ui/feedback'
 import { Check, Phone, UserX } from 'lucide-react'
 import { useUpdateAppointmentStatus } from '@/hooks/useAppointments'
 import { useStaffShop } from '@/components/layout/StaffLayout'
@@ -24,6 +25,7 @@ interface Props {
 export function AppointmentCard({ appt, compact, refresh }: Props) {
   const { timezone } = useStaffShop()
   const update = useUpdateAppointmentStatus()
+  const notify = useNotify()
   const [now, setNow] = useState(Date.now)
   const elapsed = canRecordOutcome(appt, now)
   useEffect(() => {
@@ -39,7 +41,10 @@ export function AppointmentCard({ appt, compact, refresh }: Props) {
   const label = `${start} · ${customer} · ${appt.service_name}`
   const status = update.isSuccess ? update.variables.status : appt.status
   const record = (status: 'completed' | 'no_show') => {
-    if (canRecordOutcome(appt, Date.now())) update.mutate({ id: appt.id, status }, { onError: () => refresh() })
+    if (canRecordOutcome(appt, Date.now())) update.mutate({ id: appt.id, status }, {
+      onSuccess: () => notify(`${customer} · ${statusLabels[status]}`),
+      onError: () => refresh(),
+    })
   }
 
   return (
@@ -66,14 +71,16 @@ export function AppointmentCard({ appt, compact, refresh }: Props) {
       </div>
       {elapsed && !update.isSuccess && (
         <div className={`mt-3 grid gap-2 ${compact ? '' : 'grid-cols-2 sm:ml-auto sm:max-w-xs'}`}>
-          <Button onClick={() => record('completed')} disabled={update.isPending}
+          <ActionButton mutation={update.variables?.status === 'completed' ? update : undefined}
+            onClick={() => record('completed')} disabled={update.isPending}
             className="gap-1 px-1 text-[13px]">
             <Check size={15} aria-hidden />{t('Complete', 'Completa')}
-          </Button>
-          <Button variant="outline" onClick={() => record('no_show')} disabled={update.isPending}
+          </ActionButton>
+          <ActionButton variant="outline" mutation={update.variables?.status === 'no_show' ? update : undefined}
+            onClick={() => record('no_show')} disabled={update.isPending}
             className="gap-1 px-1 text-[13px] font-medium text-red-700 hover:bg-red-50">
             <UserX size={15} aria-hidden />{t('No-show', 'Assente')}
-          </Button>
+          </ActionButton>
         </div>
       )}
       {update.isError && <Failure>{t('Could not update. Check the latest status and retry.', 'Modifica non riuscita. Controlla lo stato e riprova.')}</Failure>}

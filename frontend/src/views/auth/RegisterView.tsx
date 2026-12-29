@@ -3,7 +3,8 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { useMutation } from '@tanstack/react-query'
 import { useNavigate, Link } from 'react-router-dom'
-import { Button } from '@/components/ui/button'
+import { ActionButton } from '@/components/ui/action-button'
+import { useNotify } from '@/components/ui/feedback'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { PhotoSplit } from '@/components/layout/PhotoSplit'
@@ -23,6 +24,7 @@ type RegisterForm = z.infer<typeof registerSchema>
 
 export default function RegisterView() {
   const navigate = useNavigate()
+  const notify = useNotify()
   const { login } = useAuth()
 
   const { register, handleSubmit, formState: { errors } } = useForm<RegisterForm>({
@@ -33,6 +35,7 @@ export default function RegisterView() {
     mutationFn: (data: RegisterForm) =>
       api.post<{ token: string }>('/auth/register', data).then(r => r.data),
     onSuccess: ({ token }) => {
+      notify('Negozio creato')
       login(token)
       navigate('/owner/dashboard')
     },
@@ -74,9 +77,10 @@ export default function RegisterView() {
           <Input id="password" type="password" {...register('password')} />
           {errors.password && <p className="text-red-600 text-xs">{errors.password.message}</p>}
         </div>
-        <Button size="lg" type="submit" className="w-full" disabled={mutation.isPending}>
-          {mutation.isPending ? 'Registrazione...' : 'Crea negozio'}
-        </Button>
+        <ActionButton size="lg" type="submit" className="w-full" mutation={mutation}
+          pendingLabel={'Registrazione…'} successLabel={'Negozio creato'}>
+          {'Crea negozio'}
+        </ActionButton>
         <p className="text-center text-slate-500 text-sm">
           Hai già un account?{' '}
           <Link to="/auth/login" className="text-blue-600 hover:underline">Accedi</Link>

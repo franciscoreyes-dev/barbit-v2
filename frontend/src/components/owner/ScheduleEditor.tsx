@@ -1,8 +1,10 @@
+import { ActionButton } from '@/components/ui/action-button'
+import { useNotify } from '@/components/ui/feedback'
 import { useState } from 'react'
 import { ChevronLeft, ChevronRight, Plus, Save, Trash2 } from 'lucide-react'
 import { useSchedule, useUpsertSchedule, useExceptions, useAddException, useDeleteException } from '@/hooks/useAvailability'
 import { useStaffShop } from '@/components/layout/StaffLayout'
-import { Failure, field, Loading, panel, Retry, Saved, sectionTitle } from '@/components/layout/StaffUI'
+import { Failure, field, Loading, panel, Retry, sectionTitle } from '@/components/layout/StaffUI'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Input } from '@/components/ui/input'
@@ -94,10 +96,9 @@ function WeeklySchedule({ barberId }: Props) {
           })}
         </fieldset>
         <div className="mt-4 flex flex-wrap items-center gap-3">
-          <Button type="submit" className="min-h-11 gap-2" disabled={!valid || save.isPending}>
-            <Save size={16} aria-hidden />{save.isPending ? t('Saving…', 'Salvataggio…') : t('Save schedule', 'Salva orario')}
-          </Button>
-          {save.isSuccess && <Saved />}
+          <ActionButton type="submit" mutation={save} className="min-h-11 gap-2" disabled={!valid || save.isPending}>
+            <Save size={16} aria-hidden />{t('Save schedule', 'Salva orario')}
+          </ActionButton>
           {save.isError && <Failure />}
         </div>
       </form>}
@@ -119,6 +120,7 @@ function Exceptions({ barberId }: Props) {
   const [start, setStart] = useState('')
   const [end, setEnd] = useState('')
   const [reason, setReason] = useState('')
+  const notify = useNotify()
   const busy = remove.isPending || add.isPending
   const valid = date >= today && (off || validHours(start, end))
   const replacing = exceptions.data?.some(item => item.date === date)
@@ -158,7 +160,6 @@ function Exceptions({ barberId }: Props) {
         </div>
       ))}
       {remove.isError && <Failure />}
-      {remove.isSuccess && <Saved>{t('Exception removed', 'Eccezione rimossa')}</Saved>}
       <form className="mt-3 border-t border-slate-200 pt-4" onChange={() => { add.reset(); remove.reset() }}
         onSubmit={event => {
           event.preventDefault()
@@ -187,18 +188,20 @@ function Exceptions({ barberId }: Props) {
             <span>{t('Reason (optional)', 'Motivo (facoltativo)')}</span>
             <Input value={reason} onChange={e => setReason(e.target.value)} />
           </label>
-          <Button type="submit" className="min-h-11 gap-2" disabled={!valid}>
-            <Plus size={16} aria-hidden />{add.isPending ? t('Saving…', 'Salvataggio…') : replacing
+          <ActionButton type="submit" mutation={add} successLabel={t('Exception saved', 'Eccezione salvata')} className="min-h-11 gap-2" disabled={!valid}>
+            <Plus size={16} aria-hidden />{replacing
               ? t('Replace exception', 'Sostituisci eccezione') : t('Add exception', 'Aggiungi eccezione')}
-          </Button>
+          </ActionButton>
           {add.isError && <Failure />}
-          {add.isSuccess && <Saved>{t('Exception saved', 'Eccezione salvata')}</Saved>}
         </fieldset>
       </form>
-      {confirm && <ConfirmDialog open variant="destructive" title={`${t('Remove exception for', 'Rimuovere l’eccezione del')} ${dateLabel(confirm)}?`}
+      {confirm && <ConfirmDialog open pending={remove.isPending} variant="destructive" title={`${t('Remove exception for', 'Rimuovere l’eccezione del')} ${dateLabel(confirm)}?`}
         description={t('Weekly hours will apply again.', 'Verrà ripristinato l’orario settimanale.')}
         confirmLabel={t('Remove', 'Rimuovi')} onCancel={() => setConfirm('')}
-        onConfirm={() => { add.reset(); remove.mutate(confirm); setConfirm('') }} />}
+        onConfirm={() => { add.reset(); remove.mutate(confirm, {
+          onSuccess: () => notify(t('Exception removed', 'Eccezione rimossa')),
+          onSettled: () => setConfirm(''),
+        }) }} />}
     </section>
   )
 }

@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation } from '@tanstack/react-query'
 import { isAxiosError } from 'axios'
 import { ArrowLeft, Check, Inbox } from 'lucide-react'
+import { useInbox } from '@/hooks/useInbox'
+import { ActionButton } from '@/components/ui/action-button'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useCreateAppointment } from '@/hooks/useAppointments'
 import api from '@/lib/api'
-import { getDemo, isDemo, saveCustomer, selectedDay, type InboxItem } from '@/lib/demo'
+import { getDemo, isDemo, saveCustomer, selectedDay } from '@/lib/demo'
 import { shopDay, t } from '@/lib/i18n'
 import { bookingUrl, type Booking, type Draft } from './customer'
 import { action, BackLink, explore, Failure, Loading, Page, Summary, title } from './CustomerUi'
@@ -45,13 +47,7 @@ function Verify({ draft }: { draft: Draft }) {
   const [code, setCode] = useState('')
   const checking = useRef(false)
   const demo = getDemo()
-  const inbox = useQuery({
-    queryKey: ['demo', 'inbox', demo?.sessionId, draft.startTime],
-    queryFn: () => api.get<InboxItem[]>('/demo/inbox').then(response => response.data),
-    enabled: !!demo,
-    staleTime: 0,
-    refetchOnWindowFocus: false,
-  })
+  const inbox = useInbox(demo?.sessionId)
   const localCode = inbox.data?.find(item => item.kind === 'otp')?.code
   const verify = useMutation({
     mutationFn: () => api.post<{ token: string }>('/auth/otp/verify', {
@@ -87,7 +83,7 @@ function Verify({ draft }: { draft: Draft }) {
       }}>
         {demo ? (
           <section aria-live="polite">
-            {inbox.isFetching ? <Loading /> : !localCode || inbox.isError ? (
+            {inbox.isPending || resend.isPending || (inbox.isFetching && !localCode) ? <Loading /> : !localCode || inbox.isError ? (
               <Failure retry={() => inbox.refetch()}>{t('Could not read the demo code.', 'Codice demo non disponibile.')}</Failure>
             ) : (
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-blue-50 p-4 text-blue-900">
@@ -96,7 +92,11 @@ function Verify({ draft }: { draft: Draft }) {
                   <strong className="text-2xl tabular-nums tracking-[.15em]">{localCode}</strong>
                 </div>
                 <Button variant="outline" type="button" className="min-h-11 rounded-xl" disabled={verify.isPending}
-                  onClick={() => { verify.reset(); setCode(localCode) }}>{t('Use code', 'Usa codice')}</Button>
+                  onClick={() => { verify.reset(); setCode(localCode) }}>
+                  <span key={String(code === localCode)} className="action-content selection-value">
+                    {code === localCode ? <><Check size={16} aria-hidden />{t('Code entered', 'Codice inserito')}</> : t('Use code', 'Usa codice')}
+                  </span>
+                </Button>
               </div>
             )}
           </section>
@@ -110,12 +110,16 @@ function Verify({ draft }: { draft: Draft }) {
         {verify.isError && <Failure>{isAxiosError(verify.error) && verify.error.response && verify.error.response.status < 500
           ? t('Incorrect or expired code. Check it or request a new one.', 'Codice errato o scaduto. Controllalo o richiedine uno nuovo.')
           : t('Verification failed. Try again.', 'Verifica non riuscita. Riprova.')}</Failure>}
-        <Button size="lg" className="w-full" disabled={code.length !== 6 || verify.isPending || resend.isPending}>
-          {verify.isPending ? t('Verifying…', 'Verifica…') : t('Confirm booking', 'Conferma prenotazione')}
-        </Button>
+        <div className="booking-bar">
+          <ActionButton size="lg" className="w-full" mutation={verify} disabled={code.length !== 6 || resend.isPending}
+            pendingLabel={t('Verifying…', 'Verifica…')}>
+            {t('Confirm booking', 'Conferma prenotazione')}
+          </ActionButton>
+        </div>
         {resend.isError && <Failure>{t('Could not send another code.', 'Invio del nuovo codice non riuscito.')}</Failure>}
-        <Button type="button" className="w-full" variant="ghost" disabled={resend.isPending || verify.isPending}
-          onClick={() => resend.mutate()}>{resend.isPending ? t('Sending…', 'Invio…') : t('Resend code', 'Invia di nuovo il codice')}</Button>
+        <ActionButton type="button" className="w-full" variant="ghost" disabled={verify.isPending}
+          mutation={resend} pendingLabel={t('Sending…', 'Invio…')} successLabel={t('Code sent', 'Codice inviato')}
+          onClick={() => resend.mutate()}>{t('Resend code', 'Invia di nuovo il codice')}</ActionButton>
         <Summary booking={draft} />
       </form>
     </Page>
@@ -188,9 +192,11 @@ function VerifiedBooking({ draft, booking }: { draft: Draft; booking: ReturnType
         <h1 className={title}>{t('Review your booking', 'Riepilogo')}</h1>
         <Summary booking={{ ...draft, startTime }} />
         {isError && <Failure>{t('Booking failed. Check your appointments before trying again.', 'Prenotazione non riuscita. Controlla i tuoi appuntamenti prima di riprovare.')}</Failure>}
-        <Button className="w-full" size="lg" disabled={busy} onClick={book}>
-          {busy ? t('Booking…', 'Prenotazione in corso…') : t('Confirm booking', 'Conferma prenotazione')}
-        </Button>
+        <div className="booking-bar">
+          <Button className="w-full" size="lg" disabled={busy} onClick={book} aria-live="polite">
+            {busy ? t('Booking…', 'Prenotazione in corso…') : t('Confirm booking', 'Conferma prenotazione')}
+          </Button>
+        </div>
         {!busy && <Link className="block min-h-11 text-center text-sm font-semibold text-blue-800" to="/mine">{t('My appointments', 'I miei appuntamenti')}</Link>}
       </div>
     </Page>

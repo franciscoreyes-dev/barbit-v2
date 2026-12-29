@@ -1,9 +1,11 @@
+import { ActionButton } from '@/components/ui/action-button'
+import { useNotify } from '@/components/ui/feedback'
 import { useState } from 'react'
 import { isAxiosError } from 'axios'
 import { ToolIcon } from '@/components/icons/ToolIcon'
 import { Pencil, Plus, PowerOff, RotateCcw, Save, Trash2 } from 'lucide-react'
 import { useAddService, useBarberServices, useDeleteService, useHardDeleteService, useReactivateService, useUpdateService } from '@/hooks/useServices'
-import { euros, Failure, field, Loading, panel, Retry, Saved, sectionTitle } from '@/components/layout/StaffUI'
+import { euros, Failure, field, Loading, panel, Retry, sectionTitle } from '@/components/layout/StaffUI'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Input } from '@/components/ui/input'
@@ -11,6 +13,7 @@ import { t } from '@/lib/i18n'
 import type { ApiBarberService } from '@/types'
 
 export function ServiceEditor({ barberId }: { barberId: string }) {
+  const notify = useNotify()
   const services = useBarberServices(barberId)
   const [editing, setEditing] = useState<ApiBarberService>()
   const [confirm, setConfirm] = useState<{ service: ApiBarberService; permanent: boolean }>()
@@ -62,14 +65,16 @@ export function ServiceEditor({ barberId }: { barberId: string }) {
                           aria-label={`${t('Edit', 'Modifica')} ${name}`} onClick={() => { resetActions(); setEditing(service) }}>
                           <Pencil size={16} aria-hidden />
                         </Button>
-                        <Button variant="ghost" className="min-h-11 gap-1 px-2 text-sm" disabled={busy || !!editing}
+                        <ActionButton variant="ghost" className="min-h-11 gap-1 px-2 text-sm"
+                          mutation={reactivate.variables === id && !active ? reactivate : undefined}
+                          pendingLabel={t('Updating…', 'Aggiornamento…')} disabled={busy || !!editing}
                           aria-label={`${toggleLabel} ${name}`} onClick={() => {
                             resetActions()
                             if (active) setConfirm({ service, permanent: false })
-                            else reactivate.mutate(id)
+                            else reactivate.mutate(id, { onSuccess: () => notify(t('Service reactivated', 'Servizio riattivato')) })
                           }}>
                           {active ? <PowerOff size={16} aria-hidden /> : <RotateCcw size={16} aria-hidden />}{toggleLabel}
-                        </Button>
+                        </ActionButton>
                         <Button variant="ghost" className="size-11 p-0 text-red-700" disabled={busy || !!editing}
                           aria-label={`${t('Delete permanently', 'Elimina definitivamente')} ${name}`}
                           onClick={() => { resetActions(); setConfirm({ service, permanent: true }) }}>
@@ -85,16 +90,18 @@ export function ServiceEditor({ barberId }: { barberId: string }) {
         })}
       </div>
       <ServiceForm barberId={barberId} />
-      {confirm && <ConfirmDialog open variant="destructive"
+      {confirm && <ConfirmDialog open pending={busy} variant="destructive"
         title={`${confirm.permanent ? t('Delete', 'Eliminare') : t('Deactivate', 'Disattivare')} “${confirm.service.name}”?`}
         description={confirm.permanent ? t('This cannot be undone.', 'Questa azione è irreversibile.') :
           t('Customers will no longer be able to book this service.', 'I clienti non potranno più prenotare questo servizio.')}
         confirmLabel={confirm.permanent ? t('Delete', 'Elimina') : t('Deactivate', 'Disattiva')}
         onCancel={() => setConfirm(undefined)}
         onConfirm={() => {
-          if (confirm.permanent) remove.mutate(confirm.service.id)
-          else deactivate.mutate(confirm.service.id)
-          setConfirm(undefined)
+          const mutation = confirm.permanent ? remove : deactivate
+          mutation.mutate(confirm.service.id, {
+            onSuccess: () => notify(confirm.permanent ? t('Service deleted', 'Servizio eliminato') : t('Service deactivated', 'Servizio disattivato')),
+            onSettled: () => setConfirm(undefined),
+          })
         }} />}
     </div>
   )
@@ -105,6 +112,7 @@ function ServiceForm({ barberId, service, close }: {
   service?: ApiBarberService
   close?: () => void
 }) {
+  const notify = useNotify()
   const add = useAddService(barberId)
   const update = useUpdateService(barberId)
   const mutation = service ? update : add
@@ -116,7 +124,7 @@ function ServiceForm({ barberId, service, close }: {
     <form className={service ? 'py-4' : panel} onChange={() => mutation.reset()} onSubmit={event => {
       event.preventDefault()
       const data = { name: name.trim(), duration_minutes: Number(duration), price: price ? Number(price) : undefined }
-      if (service) update.mutate({ serviceId: service.id, ...data }, { onSuccess: close })
+      if (service) update.mutate({ serviceId: service.id, ...data }, { onSuccess: () => { notify(t('Service saved', 'Servizio salvato')); close?.() } })
       else add.mutate(data, { onSuccess: () => { setName(''); setDuration(''); setPrice('') } })
     }}>
       <fieldset disabled={mutation.isPending} className="min-w-0 space-y-4">
@@ -137,12 +145,11 @@ function ServiceForm({ barberId, service, close }: {
           </label>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Button type="submit" className="min-h-11 gap-2" disabled={!name.trim() || !duration}>
+          <ActionButton type="submit" mutation={mutation} successLabel={service ? t('Saved', 'Salvato') : t('Service added', 'Servizio aggiunto')} className="min-h-11 gap-2" disabled={!name.trim() || !duration}>
             {service ? <Save size={16} aria-hidden /> : <Plus size={16} aria-hidden />}
-            {mutation.isPending ? t('Saving…', 'Salvataggio…') : service ? t('Save', 'Salva') : t('Add service', 'Aggiungi servizio')}
-          </Button>
+            {service ? t('Save', 'Salva') : t('Add service', 'Aggiungi servizio')}
+          </ActionButton>
           {close && <Button type="button" variant="ghost" onClick={close}>{t('Cancel', 'Annulla')}</Button>}
-          {add.isSuccess && <Saved>{t('Service added', 'Servizio aggiunto')}</Saved>}
         </div>
         {mutation.isError && <Failure />}
       </fieldset>

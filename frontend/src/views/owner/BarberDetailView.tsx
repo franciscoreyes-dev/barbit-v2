@@ -1,12 +1,12 @@
+import { ActionButton } from '@/components/ui/action-button'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, Save } from 'lucide-react'
 import { useShopBarbers, useUpdateBarber } from '@/hooks/useBarbers'
 import { useStaffShop } from '@/components/layout/StaffLayout'
-import { Failure, field, Loading, PageTitle, panel, Retry, Saved, sectionTitle } from '@/components/layout/StaffUI'
+import { Failure, field, Loading, PageTitle, panel, Retry, sectionTitle } from '@/components/layout/StaffUI'
 import { ScheduleEditor } from '@/components/owner/ScheduleEditor'
 import { ServiceEditor } from '@/components/owner/ServiceEditor'
-import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { t } from '@/lib/i18n'
 import type { ApiBarber } from '@/types'
@@ -60,11 +60,10 @@ function Profile({ barber }: { barber: ApiBarber }) {
           <Input id="barber-name" required value={name} disabled={update.isPending}
             onChange={e => { setName(e.target.value); update.reset() }} />
         </label>
-        <Button type="submit" className="gap-2" disabled={update.isPending || !name.trim() || name.trim() === barber.name}>
-          <Save size={16} aria-hidden />{update.isPending ? t('Saving…', 'Salvataggio…') : t('Save', 'Salva')}
-        </Button>
+        <ActionButton type="submit" mutation={update} className="gap-2" disabled={update.isPending || !name.trim() || name.trim() === barber.name}>
+          <Save size={16} aria-hidden />{t('Save', 'Salva')}
+        </ActionButton>
       </form>
-      {update.isSuccess && <Saved>{t('Name updated', 'Nome aggiornato')}</Saved>}
       {update.isError && <Failure />}
     </section>
   )
