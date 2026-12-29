@@ -20,7 +20,7 @@ export function useBarberServices(barberId: string) {
 export function useAddService(barberId: string) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (data: { name: string; duration_minutes: number; price?: number; service_catalog_id?: string }) =>
+    mutationFn: (data: { name: string; duration_minutes: number; icon?: ApiBarberService['icon']; price?: number; service_catalog_id?: string }) =>
       api.post(`/barbers/${barberId}/services`, data).then(r => r.data),
     onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['barbers', barberId] }), qc.invalidateQueries({ queryKey: ['shops'] })]),
   })
@@ -29,7 +29,7 @@ export function useAddService(barberId: string) {
 export function useUpdateService(barberId: string) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ serviceId, ...data }: { serviceId: string; name?: string; duration_minutes?: number; price?: number }) =>
+    mutationFn: ({ serviceId, ...data }: { serviceId: string; name?: string; duration_minutes?: number; icon?: ApiBarberService['icon']; price?: number }) =>
       api.patch(`/barbers/${barberId}/services/${serviceId}`, data).then(r => r.data),
     onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['barbers', barberId] }), qc.invalidateQueries({ queryKey: ['shops'] })]),
   })

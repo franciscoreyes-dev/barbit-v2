@@ -184,7 +184,7 @@ paths:
       summary: "Staff. Create a service"
       security: [{"Bearer":[]},{"Visitor":[],"Bearer":[]}]
       parameters: [{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}]
-      requestBody: {"required":true,"content":{"application/json":{"schema":{"type":"object","required":["name","duration_minutes"],"properties":{"name":{"type":"string"},"duration_minutes":{"type":"integer","minimum":1,"maximum":1440},"price":{"type":"number","exclusiveMinimum":true,"minimum":0},"service_catalog_id":{"type":"string","format":"uuid"}}}}}}
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"type":"object","required":["name","duration_minutes"],"properties":{"name":{"type":"string"},"icon":{"$ref":"#/components/schemas/ServiceIcon"},"duration_minutes":{"type":"integer","minimum":1,"maximum":1440},"price":{"type":"number","exclusiveMinimum":true,"minimum":0},"service_catalog_id":{"type":"string","format":"uuid"}}}}}}
       responses:
         '201': {"description":"Created","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Service"}}}}
         'default': {"$ref":"#/components/responses/Failure"}
@@ -193,7 +193,7 @@ paths:
       summary: "Staff. Change service terms for new bookings"
       security: [{"Bearer":[]},{"Visitor":[],"Bearer":[]}]
       parameters: [{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}},{"name":"serviceId","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}]
-      requestBody: {"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"name":{"type":"string"},"duration_minutes":{"type":"integer","minimum":1,"maximum":1440},"price":{"type":"number","exclusiveMinimum":true,"minimum":0}}}}}}
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"name":{"type":"string"},"icon":{"$ref":"#/components/schemas/ServiceIcon"},"duration_minutes":{"type":"integer","minimum":1,"maximum":1440},"price":{"type":"number","exclusiveMinimum":true,"minimum":0}}}}}}
       responses:
         '204': {"description":"No content"}
         'default': {"$ref":"#/components/responses/Failure"}
@@ -362,10 +362,15 @@ components:
         address: {"type":"string","nullable":true}
         phone: {"type":"string","nullable":true}
         email: {"type":"string","nullable":true}
+    ServiceIcon:
+      type: string
+      nullable: true
+      enum: ["scissors","clipper","straight-razor","razor","comb","dryer","drops","sparkles",null]
     Service:
       type: object
       required: ["id","name","duration_minutes"]
       properties:
+        icon: {"$ref":"#/components/schemas/ServiceIcon"}
         id: {"type":"string","format":"uuid"}
         name: {"type":"string"}
         price: {"type":"string","nullable":true}

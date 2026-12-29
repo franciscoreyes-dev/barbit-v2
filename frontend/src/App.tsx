@@ -8,6 +8,7 @@ import { useNotify } from '@/components/ui/feedback'
 import api from '@/lib/api'
 import { getDemo, saveCustomer, type DemoSession, type Role } from '@/lib/demo'
 import { getStoredUser, saveStaff, logout } from '@/lib/auth'
+import { DotField } from '@/components/ui/dot-field'
 import { LanguageButton } from '@/components/ui/language-button'
 import { usePendingIndicator } from '@/hooks/usePendingIndicator'
 import { t } from '@/lib/i18n'
@@ -40,7 +41,8 @@ function useSwitch() {
       sessionStorage.setItem('demo', JSON.stringify(data))
       if (data.role === 'customer') saveCustomer(data.token)
       else saveStaff(data.token)
-      navigate(roles.find(item => item.role === data.role)!.path, {replace:true})
+      // Leave the previous staff route before its guard sees the new role.
+      navigate(roles.find(item => item.role === data.role)!.path, { replace: true, flushSync: true })
       if (input.reset) notify(t('Demo reset', 'Demo ripristinata'))
       window.scrollTo(0,0)
     },
@@ -143,6 +145,7 @@ function Frame({ children, menu, tools }: { children: ReactNode; menu?: ReactNod
       </div>
     </header>
     <div className="app-body">
+      <DotField />
       <Suspense fallback={<p role="status" className="frame-width py-10 text-slate-600">{t('Loading…', 'Caricamento…')}</p>}>
         {children}
       </Suspense>

@@ -27,9 +27,9 @@ The web container proxies `/api`. The API applies packaged migrations before lis
 ## A 90-second tour
 
 1. **Customer** → Officina Barber → Andrea Riva → Classic Cut → **Choose date & time**. Pick a date two or more days ahead and an available time. Choose **Continue**, **Send demo code**, **Use code**, then **Confirm booking**.
-2. **Barber** opens on that date. Find Matteo Villa at the same time. To try recording an outcome, select yesterday and complete the 16:00 appointment. The Services and Schedule tabs edit the real catalog and shifts.
+2. **Barber** opens on that date. Find Matteo Villa at the same time. To try recording an outcome, select yesterday and complete the 16:00 appointment. In Services, choose an icon when adding or editing a service. Customers see it when booking. Use Schedule to edit shifts.
 3. **Owner** opens the shared calendar. Filter to Andrea, then open **Stats**. Select yesterday in Day view to see the completed service. Under **Barbers**, invite `alex@example.test` and open the envelope inbox to try the invitation.
-4. Switch to **Customer** → **My appointments** to cancel. The circular arrow in the header resets only this visitor. Use **IT** or **EN** to change languages.
+4. Switch to **Customer** → **My appointments** to cancel. The circular arrow in the header resets only this visitor. Open the language menu and choose **Italiano** or **English**.
 
 The showcase opens in English and the ordinary app starts in Italian. Each demo session lasts two hours. All names, contact details, schedules and appointments are synthetic. New sessions are built relative to the shop's current day in Milan. A second independent browser context gets a different shop. Duplicating an existing tab can copy its session storage. Use a separate browser profile to demonstrate isolation.
 

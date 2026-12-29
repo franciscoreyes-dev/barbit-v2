@@ -177,13 +177,7 @@
   font-variant-numeric: tabular-nums;
 }
 /* The pattern shares the content row, so its fade follows the actual menu height. */
-.shop-study[data-design=Cobalt]::before {
-  content: '';
-  grid-area: 2 / 1;
-  z-index: -1;
-  background: var(--dot-grid);
-  mask-image: linear-gradient(transparent, black min(175px, 30%), black max(100% - 175px, 70%), transparent);
-}
+.shop-study[data-design=Cobalt] > .dot-field { grid-area: 2 / 1 }
 [data-design=Cobalt] :is(.studio-layout, .shop-empty) {
   grid-area: 2 / 1;
   align-self: start;
@@ -209,12 +203,12 @@
   letter-spacing: -.045em;
 }
 [data-design=Cobalt] .shop-toolbar:not(:has(nav)) { display: flex; justify-content: space-between }
-[data-design=Cobalt] .shop-toolbar > button:last-of-type:not(.shop-back) {
+[data-design=Cobalt] .shop-toolbar .language-button {
   min-width: 44px;
   height: 44px;
   background-color: white;
 }
-[data-design=Cobalt] .shop-toolbar > button:last-of-type:not(.shop-back):hover { background-color: var(--wash) }
+[data-design=Cobalt] .shop-toolbar .language-button:hover { background-color: var(--wash) }
 [data-design=Cobalt] .shop-toolbar button { border-radius: var(--radius-small); height: 40px; gap: var(--space-2) }
 [data-design=Cobalt] .shop-toolbar nav button[aria-pressed=true] { background: var(--wash); color: var(--accent) }
 [data-design=Cobalt] .shop-toolbar nav b { font-weight: 550 }

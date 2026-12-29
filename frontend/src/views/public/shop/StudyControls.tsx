@@ -46,7 +46,7 @@ export function ServiceMenu({ services, selected, onPick, media, direct = false 
   return <div className="shop-menu" role="group" aria-label={label}>
     {services.map(service => <button key={service.id} onClick={() => onPick(service)}
       aria-pressed={direct ? undefined : service === selected}>
-      {media === 'icon' && <span className="shop-tool"><ToolIcon name={service.name} /></span>}
+      {media === 'icon' && <span className="shop-tool"><ToolIcon name={service.name} icon={service.icon} /></span>}
       {media === 'photo' && <img alt="" src={servicePhoto(service.name)} />}
       <ServiceInfo service={service} />
       {direct ? <ChevronRight className="shop-next" size={18} aria-hidden /> :

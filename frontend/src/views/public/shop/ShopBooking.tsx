@@ -75,7 +75,7 @@ export default function ShopBooking({ shop, barbers, onBook, backLink }: ShopPro
         {services.length ? <ChoiceGrid label={serviceLabel} items={services} selected={service}
           onPick={s => choose({ barberId: selection.barberId, offer: offerKey(s), serviceId: s.id })}>
           {s => <>
-            <span className="shop-tool"><ToolIcon name={s.name} /></span>
+            <span className="shop-tool"><ToolIcon name={s.name} icon={s.icon} /></span>
             <ServiceInfo service={s} />
           </>}
         </ChoiceGrid> : <p role="status">{t('No services available.', 'Nessun servizio disponibile.')}</p>}

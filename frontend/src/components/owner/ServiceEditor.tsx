@@ -2,7 +2,7 @@ import { ActionButton } from '@/components/ui/action-button'
 import { useNotify } from '@/components/ui/feedback'
 import { useState } from 'react'
 import { isAxiosError } from 'axios'
-import { ToolIcon } from '@/components/icons/ToolIcon'
+import { defaultServiceIcon, ToolIcon } from '@/components/icons/ToolIcon'
 import { Pencil, Plus, PowerOff, RotateCcw, Save, Trash2 } from 'lucide-react'
 import { useAddService, useBarberServices, useDeleteService, useHardDeleteService, useReactivateService, useUpdateService } from '@/hooks/useServices'
 import { euros, Failure, field, Loading, panel, Retry, sectionTitle } from '@/components/layout/StaffUI'
@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Input } from '@/components/ui/input'
 import { t } from '@/lib/i18n'
-import type { ApiBarberService } from '@/types'
+import type { ApiBarberService, ServiceIcon } from '@/types'
 
 export function ServiceEditor({ barberId }: { barberId: string }) {
   const notify = useNotify()
@@ -55,7 +55,7 @@ export function ServiceEditor({ barberId }: { barberId: string }) {
                   )
                   return (
                     <div key={id} className="flex flex-wrap items-center justify-between gap-2 py-3 last:pb-0">
-                      <span className="mr-2 text-slate-500"><ToolIcon name={name} /></span>
+                      <span className="mr-2 text-slate-500"><ToolIcon name={name} icon={service.icon} /></span>
                       <div className="min-w-32 flex-1">
                         <p className="text-lg font-semibold tracking-tight">{name}</p>
                         <p className="text-sm text-slate-600">{duration_minutes} min{price != null && ` · ${euros(price)}`}</p>
@@ -107,6 +107,17 @@ export function ServiceEditor({ barberId }: { barberId: string }) {
   )
 }
 
+const iconNames: Record<ServiceIcon, string> = {
+  scissors: t('Scissors', 'Forbici'),
+  clipper: t('Clippers', 'Tagliacapelli'),
+  'straight-razor': t('Straight razor', 'Rasoio a mano libera'),
+  razor: t('Safety razor', 'Rasoio di sicurezza'),
+  comb: t('Comb', 'Pettine'),
+  dryer: t('Hair dryer', 'Asciugacapelli'),
+  drops: t('Drops', 'Gocce'),
+  sparkles: t('Sparkles', 'Scintille'),
+}
+
 function ServiceForm({ barberId, service, close }: {
   barberId: string
   service?: ApiBarberService
@@ -117,15 +128,16 @@ function ServiceForm({ barberId, service, close }: {
   const update = useUpdateService(barberId)
   const mutation = service ? update : add
   const [name, setName] = useState(service?.name ?? '')
+  const [icon, setIcon] = useState<ServiceIcon>(service?.icon ?? defaultServiceIcon(service?.name ?? ''))
   const [duration, setDuration] = useState(service?.duration_minutes.toString() ?? '')
   const [price, setPrice] = useState(service?.price ?? '')
 
   return (
     <form className={service ? 'py-4' : panel} onChange={() => mutation.reset()} onSubmit={event => {
       event.preventDefault()
-      const data = { name: name.trim(), duration_minutes: Number(duration), price: price ? Number(price) : undefined }
+      const data = { icon, name: name.trim(), duration_minutes: Number(duration), price: price ? Number(price) : undefined }
       if (service) update.mutate({ serviceId: service.id, ...data }, { onSuccess: () => { notify(t('Service saved', 'Servizio salvato')); close?.() } })
-      else add.mutate(data, { onSuccess: () => { setName(''); setDuration(''); setPrice('') } })
+      else add.mutate(data, { onSuccess: () => { setName(''); setIcon('scissors'); setDuration(''); setPrice('') } })
     }}>
       <fieldset disabled={mutation.isPending} className="min-w-0 space-y-4">
         <h2 className={sectionTitle}>{service ? t('Edit service', 'Modifica servizio') : t('Add a service', 'Aggiungi servizio')}</h2>
@@ -133,6 +145,22 @@ function ServiceForm({ barberId, service, close }: {
           <span>{t('Service name', 'Nome servizio')}</span>
           <Input required autoFocus={!!service} value={name} onChange={e => setName(e.target.value)} />
         </label>
+        <fieldset className={field}>
+          <legend className="w-full">{t('Service icon', 'Icona servizio')}
+            <span className="float-right text-slate-500">{iconNames[icon]}</span>
+          </legend>
+          <div className="grid grid-cols-4 gap-2">
+            {(Object.keys(iconNames) as ServiceIcon[]).map(key =>
+              <label key={key} className="cursor-pointer" title={iconNames[key]}>
+                <input className="peer sr-only" type="radio" name="icon" value={key}
+                  aria-label={iconNames[key]} checked={icon === key} onChange={() => setIcon(key)} />
+                <span className="flex h-12 items-center justify-center rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-50 peer-checked:border-blue-600 peer-checked:bg-blue-50 peer-checked:text-blue-600 peer-checked:ring-1 peer-checked:ring-blue-600 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-blue-800">
+                  <ToolIcon name={name} icon={key} />
+                </span>
+              </label>
+            )}
+          </div>
+        </fieldset>
         <div className="grid grid-cols-2 gap-3">
           <label className={field}>
             <span>{t('Duration (min)', 'Durata (min)')}</span>

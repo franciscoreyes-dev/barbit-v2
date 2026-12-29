@@ -65,11 +65,7 @@
 
 .app-frame { min-height: 100svh; display: flex; flex-direction: column }
 .app-body { position: relative; flex: 1; isolation: isolate; display: flow-root }
-.app-body::before {
-  content: ''; position: absolute; inset: 0; z-index: -1;
-  background: var(--dot-grid);
-  mask-image: linear-gradient(transparent, black min(175px, 30%), black max(100% - 175px, 70%), transparent);
-}
+.app-body > .dot-field { position: absolute; inset: 0 }
 .frame-width { width: var(--content-width); margin-inline: auto }
 .app-head {
   position: sticky; top: 0; z-index: 40; background: var(--paper);
@@ -117,7 +113,7 @@ button[data-feedback=error] { color: #a61729; background: #fff1f3; box-shadow: i
 .role-switch { gap: 4px }
 .role-switch button[aria-pressed=true] { color: #243eda; background: var(--wash) }
 .tools { gap: 4px }
-.tools > :last-child { border: 1px solid var(--line); background: white }
+.tools > :last-child:not(.language-picker) { border: 1px solid var(--line); background: white }
 .photo-split .studio-gallery .cover-title { font: var(--display-type); letter-spacing: -.045em; text-wrap: balance }
 .role-list { display: grid; gap: 12px; margin-top: 28px }
 .role-list button {

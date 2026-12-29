@@ -51,7 +51,10 @@ export interface ApiShop {
   timezone: string
 }
 
+export type ServiceIcon = 'scissors' | 'clipper' | 'straight-razor' | 'razor' | 'comb' | 'dryer' | 'drops' | 'sparkles'
+
 export interface ApiBarberService {
+  icon?: ServiceIcon | null
   id: string
   barber_id: string
   name: string

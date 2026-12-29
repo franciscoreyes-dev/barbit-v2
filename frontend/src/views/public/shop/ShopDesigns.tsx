@@ -1,3 +1,4 @@
+import { DotField } from '@/components/ui/dot-field'
 import { useState, type ReactNode } from 'react'
 import { ArrowLeft, ChevronDown, Scissors } from 'lucide-react'
 import type { ShopProps } from './ShopBooking'
@@ -124,6 +125,7 @@ export default function ShopDesigns({ design: requested, onDesign, shop, barbers
       </nav>}
       {tools}
     </header>
+    {design === 'Cobalt' && <DotField />}
     {team.length ? <Layout key={shop.id} variant={studio} shop={shop} barbers={team} onBook={onBook} /> :
       <div className="shop-empty"><ShopName shop={shop} /><p>{t('No barbers available.', 'Nessun barbiere disponibile.')}</p></div>}
   </main>

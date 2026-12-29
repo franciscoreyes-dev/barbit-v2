@@ -10,9 +10,13 @@ export interface CatalogItem {
   category: string
 }
 
+export const serviceIcons = ['scissors', 'clipper', 'straight-razor', 'razor', 'comb', 'dryer', 'drops', 'sparkles'] as const
+export type ServiceIcon = typeof serviceIcons[number]
+
 export interface BarberService {
   id: string
   barber_id: string
+  icon: ServiceIcon | null
   service_catalog_id: string | null
   name: string
   duration_minutes: number
@@ -24,12 +28,14 @@ export interface AddServiceInput {
   service_catalog_id?: string
   name: string
   duration_minutes: number
+  icon?: ServiceIcon | null
   price?: number
 }
 
 export interface UpdateServiceInput {
   name?: string
   duration_minutes?: number
+  icon?: ServiceIcon | null
   price?: number
 }
 
@@ -50,7 +56,7 @@ export async function listCatalog(): Promise<CatalogItem[]> {
 
 export async function listBarberServices(barberId: string): Promise<BarberService[]> {
   const res = await db.query(
-    `SELECT id, barber_id, service_catalog_id, name, duration_minutes, price, is_active FROM barber_services WHERE barber_id = $1 ORDER BY is_active DESC, name`,
+    `SELECT id, barber_id, service_catalog_id, name, duration_minutes, price, icon, is_active FROM barber_services WHERE barber_id = $1 ORDER BY is_active DESC, name`,
     [barberId]
   )
   return res.rows as BarberService[]
@@ -67,10 +73,10 @@ export async function addBarberService(
   authorizeBarberAccess(barber, user)
 
   const res = await db.query(
-    `INSERT INTO barber_services (barber_id, service_catalog_id, name, duration_minutes, price)
-     VALUES ($1, $2, $3, $4, $5)
-     RETURNING id, barber_id, service_catalog_id, name, duration_minutes, price, is_active`,
-    [barberId, data.service_catalog_id ?? null, data.name, data.duration_minutes, data.price ?? null]
+    `INSERT INTO barber_services (barber_id, service_catalog_id, name, duration_minutes, price, icon)
+     VALUES ($1, $2, $3, $4, $5, $6)
+     RETURNING id, barber_id, service_catalog_id, name, duration_minutes, price, icon, is_active`,
+    [barberId, data.service_catalog_id ?? null, data.name, data.duration_minutes, data.price ?? null, data.icon ?? null]
   )
 
   return res.rows[0] as BarberService

@@ -36,7 +36,6 @@
   --inverse: white;
   --width: 1160px;
   --content-width: min(var(--width), 91%);
-  --dot-grid: radial-gradient(circle at 8px 15px, var(--dot) 1px, transparent 1.15px) 0 0/22px 22px;
 }
 
 @media (max-width: 850px) {
@@ -55,8 +54,39 @@
   :root, .shop-study[data-design=Cobalt] { --gutter: var(--space-2) }
 }
 
+.dot-field {
+  position: relative; z-index: -1; pointer-events: none;
+  mask-image: linear-gradient(transparent, black min(175px, 30%), black max(100% - 175px, 70%), transparent);
+}
+.dot-ink {
+  position: absolute; inset: 0; overflow: clip; background: var(--dot);
+  mask: radial-gradient(circle at 8px 15px, black 1px, transparent 1.15px) 0 0/22px 22px;
+}
+.dot-halo {
+  position: absolute; top: -155px; left: -155px; width: 310px; height: 310px;
+  background: radial-gradient(closest-side, var(--accent), #304ffed7 25%, #304ffe80 50%, #304ffe28 75%, transparent);
+  opacity: 0; transition: opacity .18s ease-out;
+}
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  .dot-halo { display: none }
+}
+
+.language-picker { position: relative; justify-self: end }
+.language-picker .language-button { border: 1px solid var(--line); background: white }
+.language-button[aria-expanded=true] { color: var(--accent) }
+.language-button[aria-expanded=true] svg:last-child { transform: rotate(180deg) }
+.language-picker [role=menu] {
+  position: absolute; z-index: 1; right: 0; top: calc(100% + 6px);
+  width: 164px; padding: 5px; background: white; color: var(--ink);
+  border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 8px 26px #13182b1a;
+}
+.language-picker [role=menu] button[role=menuitemradio] {
+  width: 100%; min-height: 44px; justify-content: space-between;
+  padding-inline: 12px; border-radius: 10px; font-size: 14px;
+}
+.language-picker [aria-checked=true] { background: var(--wash); color: #243eda }
 @media (width < 768px) {
-  .language-button span { display: none }
+  .language-button span, .language-button svg:last-child { display: none }
 }
 
 /* One static tile. The isolated layer keeps text, icons and focus rings sharp. */

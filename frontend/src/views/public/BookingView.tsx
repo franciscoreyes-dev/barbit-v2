@@ -88,7 +88,7 @@ function BookingForm({ shop, barber, draft }: { shop: ApiShop; barber: ApiBarber
           {active?.map(item => (
             <button key={item.id} onClick={() => { setSlot(''); setServiceId(item.id) }}
               className="flex w-full items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-left transition-colors hover:border-blue-600 hover:bg-blue-50 sm:p-5">
-              <span className="text-slate-500"><ToolIcon name={item.name} /></span>
+              <span className="text-slate-500"><ToolIcon name={item.name} icon={item.icon} /></span>
               <span className="flex-1 text-lg font-semibold">{item.name}
                 <span className="mt-1 block text-sm font-normal text-slate-600">{item.duration_minutes} {t('minutes', 'minuti')}</span>
               </span>

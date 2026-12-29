@@ -1,11 +1,12 @@
 import { FastifyInstance } from 'fastify'
 import { z } from 'zod'
-import { listCatalog, listBarberServices, addBarberService, updateBarberService, deleteBarberService, reactivateBarberService, hardDeleteBarberService } from '../services/catalog'
+import { serviceIcons, listCatalog, listBarberServices, addBarberService, updateBarberService, deleteBarberService, reactivateBarberService, hardDeleteBarberService } from '../services/catalog'
 import { requireAuth } from '../lib/require-auth'
 
 const addServiceSchema = z.object({
   name: z.string().trim().min(1).max(100),
   duration_minutes: z.number().int().positive().max(1440),
+  icon: z.enum(serviceIcons).nullable().optional(),
   price: z.number().positive().max(99999999.99).optional(),
   service_catalog_id: z.string().uuid().optional(),
 })
@@ -13,6 +14,7 @@ const addServiceSchema = z.object({
 const updateServiceSchema = z.object({
   name: z.string().trim().min(1).max(100).optional(),
   duration_minutes: z.number().int().positive().max(1440).optional(),
+  icon: z.enum(serviceIcons).nullable().optional(),
   price: z.number().positive().max(99999999.99).optional(),
 })
 

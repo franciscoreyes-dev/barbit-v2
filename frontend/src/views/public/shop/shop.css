@@ -48,7 +48,7 @@
 .shop-toolbar button:hover { background: var(--wash) }
 .shop-toolbar button[aria-pressed=true], .shop-book { background: var(--accent); color: var(--inverse) }
 .shop-toolbar nav span { display: none }
-.shop-toolbar > button:last-of-type:not(.shop-back) { justify-self: end; border: 1px solid var(--line); padding: 0 13px }
+.shop-toolbar .language-button { justify-self: end; border: 1px solid var(--line); padding: 0 13px }
 .shop-review { margin: auto; background: var(--paper); color: var(--ink); width: min(390px,90%); padding: 28px; border-radius: 16px; font: 500 16px/1.5 var(--type) }
 .shop-review::backdrop { background: #0008 }
 .shop-review div { display: flex; gap: 12px; align-items: center; padding: 18px 0; border-bottom: 1px solid var(--line) }
@@ -240,7 +240,7 @@
   .shop-brand i { width: 11px; height: 20px; margin-left: 2px }
   .shop-toolbar nav { gap: 0 }
   .shop-toolbar nav button { width: clamp(30px,9vw,38px); height: 38px }
-  .shop-toolbar > button:last-of-type:not(.shop-back) { padding: 0 8px; font-size: 12px; height: 35px }
+  .shop-toolbar .language-button { padding: 0 8px; font-size: 12px; height: 35px }
   .shop-toolbar .shop-back { font-size: 12px; gap: 3px; padding: 0 }
   .shop-menu button { min-height: 59px; gap: 8px }
   .shop-price { min-width: 38px }

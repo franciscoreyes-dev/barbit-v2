@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-vi.mock('../../src/services/catalog', () => ({
+vi.mock('../../src/services/catalog', async importOriginal => ({
+  ...await importOriginal<typeof import('../../src/services/catalog')>(),
   listCatalog: vi.fn(),
   listBarberServices: vi.fn(),
   addBarberService: vi.fn(),
@@ -101,6 +102,14 @@ describe('GET /barbers/:id/services', () => {
 })
 
 describe('POST /barbers/:id/services', () => {
+  it('rejects unknown service icons on create and update', async () => {
+    const payload = { name: 'Trim', duration_minutes: 20, icon: 'unknown' }
+    const created = await app.inject({ method: 'POST', url: '/barbers/barber-1/services', payload })
+    const edited = await app.inject({ method: 'PATCH', url: '/barbers/barber-1/services/service-1', payload })
+    expect(created.statusCode).toBe(422)
+    expect(edited.statusCode).toBe(422)
+  })
+
   beforeEach(() => vi.clearAllMocks())
 
   it('returns 201 with inserted service on success', async () => {
