@@ -44,7 +44,7 @@ function mockClient() {
       if (sql.includes('FROM barbers WHERE id = $1')) {
         return { rows: [{ id: 'chair', user_id: 'barber', shop_id: schema, is_active: !inactive.has(schema) }] }
       }
-      if (sql.startsWith('UPDATE barbers SET is_active = false')) inactive.add(schema)
+      if (sql.startsWith('UPDATE barbers SET is_active = $1') && values[0] === false) inactive.add(schema)
       if (sql.startsWith('UPDATE barbers SET is_active = $1') && values[0]) inactive.delete(schema)
       if (sql.includes('AS "shopId"')) {
         return { rows: [{
@@ -174,7 +174,7 @@ describe('demo isolation', () => {
     const owner = await session('owner', barber.sessionId)
     const url = '/barbers/' + barber.barberId
     const staff = () => app.inject({ method: 'GET', url: '/staff', headers: headers(barber.sessionId, barber.token) })
-    const disabled = await app.inject({ method: 'DELETE', url, headers: headers(owner.sessionId, owner.token) })
+    const disabled = await app.inject({ method: 'PATCH', url, payload: { is_active: false }, headers: headers(owner.sessionId, owner.token) })
     expect(disabled.statusCode).toBe(204)
     expect((await staff()).statusCode).toBe(401)
     const blocked = await app.inject({

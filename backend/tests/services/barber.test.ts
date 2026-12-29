@@ -1,9 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
+vi.mock('../../src/services/availability', () => ({ inTransaction: (work: (client: typeof db) => unknown) => work(db) }))
 vi.mock('../../src/db/pool', () => ({ db: { query: vi.fn() } }))
 
 import { db } from '../../src/db/pool'
-import { listBarbers, updateBarber, deactivateBarber } from '../../src/services/barber'
+import { listBarbers, updateBarber, deleteBarber } from '../../src/services/barber'
 import { AppError } from '../../src/lib/errors'
 import type { OwnerBarberPayload } from '../../src/lib/jwt'
 
@@ -153,14 +154,14 @@ describe('updateBarber', () => {
   })
 })
 
-describe('deactivateBarber', () => {
+describe('deleteBarber', () => {
   beforeEach(() => vi.clearAllMocks())
 
   it('throws BARBER_NOT_FOUND when barber does not exist', async () => {
     vi.mocked(db.query).mockResolvedValueOnce({ rows: [], rowCount: 0 } as any)
 
     await expect(
-      deactivateBarber('nonexistent', ownerUser)
+      deleteBarber('nonexistent', ownerUser)
     ).rejects.toMatchObject({ code: 'BARBER_NOT_FOUND', statusCode: 404 })
   })
 
@@ -169,7 +170,7 @@ describe('deactivateBarber', () => {
     vi.mocked(db.query).mockResolvedValueOnce({ rows: [barberRow], rowCount: 1 } as any)
 
     await expect(
-      deactivateBarber('barber-1', barberUser)
+      deleteBarber('barber-1', barberUser)
     ).rejects.toMatchObject({ code: 'FORBIDDEN', statusCode: 403 })
   })
 
@@ -178,22 +179,24 @@ describe('deactivateBarber', () => {
     vi.mocked(db.query).mockResolvedValueOnce({ rows: [barberRow], rowCount: 1 } as any)
 
     await expect(
-      deactivateBarber('barber-1', ownerUser)
+      deleteBarber('barber-1', ownerUser)
     ).rejects.toMatchObject({ code: 'FORBIDDEN', statusCode: 403 })
   })
 
-  it('calls UPDATE setting is_active = false on success', async () => {
-    const barberRow = { id: 'barber-1', user_id: 'user-2', shop_id: 'shop-1', name: 'Mario', avatar_url: null, is_active: true }
+  it('protects appointment history', async () => {
     vi.mocked(db.query)
-      .mockResolvedValueOnce({ rows: [barberRow], rowCount: 1 } as any)
-      .mockResolvedValueOnce({ rows: [], rowCount: 1 } as any)
+      .mockResolvedValueOnce({ rows: [{ shop_id: 'shop-1' }] } as any)
+      .mockResolvedValueOnce({ rowCount: 1 } as any)
+    await expect(deleteBarber('b', ownerUser)).rejects.toMatchObject({ code: 'BARBER_HAS_APPOINTMENTS' })
+    expect(db.query).toHaveBeenCalledTimes(2)
+  })
 
-    await deactivateBarber('barber-1', ownerUser)
-
-    const updateCall = vi.mocked(db.query).mock.calls[1]
-    const sql = updateCall[0] as string
-    const params = updateCall[1] as unknown[]
-    expect(sql).toContain('UPDATE barbers SET is_active = false')
-    expect(params).toContain('barber-1')
+  it('deletes the profile and cleans up only an unused barber account', async () => {
+    vi.mocked(db.query)
+      .mockResolvedValueOnce({ rows: [{ shop_id: 'shop-1', user_id: 'u' }] } as any)
+      .mockResolvedValueOnce({ rowCount: 0 } as any)
+    await deleteBarber('b', ownerUser)
+    expect(db.query).toHaveBeenNthCalledWith(3, 'DELETE FROM barbers WHERE id = $1', ['b'])
+    expect(db.query).toHaveBeenNthCalledWith(4, expect.stringContaining("role = 'barber'"), ['u', 'shop-1'])
   })
 })

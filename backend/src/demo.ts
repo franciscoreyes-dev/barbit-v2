@@ -15,8 +15,8 @@ async function sessionInfo(sessionId: string, role: z.infer<typeof roleSchema>) 
            c.id AS customer_id, b.user_id AS barber_id, o.id AS owner_id,
            b.is_active AND u.is_active AS barber_active
     FROM shops s JOIN users o ON o.shop_id = s.id AND o.email = 'owner@officina.example'
-    JOIN users u ON u.shop_id = s.id AND u.email = 'barber@officina.example'
-    JOIN barbers b ON b.user_id = u.id
+    LEFT JOIN users u ON u.shop_id = s.id AND u.email = 'barber@officina.example'
+    LEFT JOIN barbers b ON b.user_id = u.id
     JOIN customers c ON c.shop_id = s.id AND c.phone = '+390000000001'
   `)
   if (!rows.length) throw new AppError('DEMO_EXPIRED', 401)

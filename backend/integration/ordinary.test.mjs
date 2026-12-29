@@ -42,6 +42,12 @@ test('ordinary auth stays separate and inactive staff cannot log in', async () =
     await db.query('UPDATE barbers SET is_active=false')
     assert.equal((await post('/auth/login',staff)).statusCode,403)
     assert.equal((await post('/auth/login',credentials)).statusCode,200)
+    const {id} = (await db.query('SELECT b.id FROM barbers b JOIN users u ON u.id=b.user_id WHERE u.email=$1',[staff.email])).rows[0]
+    const removed = await app.inject({method:'DELETE',url:'/barbers/'+id,
+      headers:{authorization:'Bearer '+owner.json().token}})
+    assert.equal(removed.statusCode,204)
+    assert.equal((await db.query('SELECT id FROM barbers WHERE id=$1',[id])).rowCount,0)
+    assert.equal((await db.query('SELECT id FROM users WHERE email=$1',[staff.email])).rowCount,0)
     let response
     for (let i=0;i<16;i++) response=await post('/auth/otp/verify',{})
     assert.equal(response.statusCode,429)

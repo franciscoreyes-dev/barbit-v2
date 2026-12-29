@@ -71,7 +71,10 @@ test('rejects unusable profiles, malformed filters and inactive barber sessions'
   }
   const who = await role(owner,'barber')
   const path = '/barbers/'+owner.barberId
-  await request(owner,'DELETE',path,undefined,204)
+  await request(owner,'DELETE',path,undefined,409)
+  const exceptions = await get(owner,path+'/exceptions')
+  await request(owner,'PATCH',path,{is_active:false},204)
+  assert.deepEqual(await get(owner,path+'/exceptions'),exceptions)
   await request(who,'GET','/shops/mine',undefined,401)
   const failed = await request(owner,'POST','/demo/session',{role:'barber'},409)
   assert.equal(failed.code,'DEMO_BARBER_INACTIVE')

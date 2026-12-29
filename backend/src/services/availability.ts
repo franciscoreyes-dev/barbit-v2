@@ -57,7 +57,7 @@ export async function getBarber(barberId: string, user?: OwnerBarberPayload, tra
   }>(
     `SELECT b.user_id, b.shop_id, s.timezone FROM barbers b
      JOIN shops s ON s.id = b.shop_id
-     WHERE b.id = $1 AND b.is_active = true
+     WHERE b.id = $1 ${user?.role === 'owner' ? '' : 'AND b.is_active = true'}
      ${transaction ? 'FOR NO KEY UPDATE OF b FOR SHARE OF s' : ''}`,
     [barberId]
   )

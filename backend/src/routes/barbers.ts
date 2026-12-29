@@ -1,6 +1,6 @@
 import { FastifyInstance } from 'fastify'
 import { z } from 'zod'
-import { listBarbers, updateBarber, deactivateBarber } from '../services/barber'
+import { listBarbers, updateBarber, deleteBarber } from '../services/barber'
 import { requireAuth, requireOwner } from '../lib/require-auth'
 
 const updateBarberSchema = z.object({
@@ -25,7 +25,7 @@ export async function barberRoutes(app: FastifyInstance) {
   })
 
   app.delete<{ Params: { id: string } }>('/barbers/:id', { preHandler: requireOwner }, async (req, reply) => {
-    await deactivateBarber(req.params.id, req.user!)
+    await deleteBarber(req.params.id, req.user!)
     return reply.code(204).send()
   })
 }

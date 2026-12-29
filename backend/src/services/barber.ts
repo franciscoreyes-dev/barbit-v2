@@ -1,3 +1,4 @@
+import { inTransaction } from './availability'
 import { db } from '../db/pool'
 import { AppError } from '../lib/errors'
 import { OwnerBarberPayload } from '../lib/jwt'
@@ -68,13 +69,24 @@ export async function updateBarber(barberId: string, user: OwnerBarberPayload, d
   await db.query(sql, params)
 }
 
-export async function deactivateBarber(barberId: string, user: OwnerBarberPayload): Promise<void> {
-  const barber = await fetchBarber(barberId)
-  if (!barber) throw new AppError('BARBER_NOT_FOUND', 404)
+export async function deleteBarber(barberId: string, user: OwnerBarberPayload): Promise<void> {
+  await inTransaction(async client => {
+    // Serialize with booking creation before checking for appointment history.
+    const { rows: [barber] } = await client.query(
+      'SELECT user_id, shop_id FROM barbers WHERE id = $1 FOR UPDATE', [barberId]
+    )
+    if (!barber) throw new AppError('BARBER_NOT_FOUND', 404)
+    if (user.role !== 'owner' || barber.shop_id !== user.shopId) throw new AppError('FORBIDDEN', 403)
 
-  if (user.role !== 'owner' || barber.shop_id !== user.shopId) {
-    throw new AppError('FORBIDDEN', 403)
-  }
+    const bookings = await client.query('SELECT 1 FROM appointments WHERE barber_id = $1 LIMIT 1', [barberId])
+    if (bookings.rowCount) throw new AppError('BARBER_HAS_APPOINTMENTS', 409)
 
-  await db.query(`UPDATE barbers SET is_active = false WHERE id = $1`, [barberId])
+    await client.query('DELETE FROM barbers WHERE id = $1', [barberId])
+    // Free the email for a new invitation while preserving owner and shared accounts.
+    await client.query(
+      `DELETE FROM users WHERE id = $1 AND shop_id = $2 AND role = 'barber'
+       AND NOT EXISTS (SELECT 1 FROM barbers WHERE user_id = $1)`,
+      [barber.user_id, user.shopId]
+    )
+  })
 }

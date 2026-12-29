@@ -1,3 +1,4 @@
+import { isAxiosError } from 'axios'
 import { ActionButton } from '@/components/ui/action-button'
 import { useNotify } from '@/components/ui/feedback'
 import { useState } from 'react'
@@ -64,15 +65,17 @@ function BarberRow({ barber }: { barber: ApiBarber }) {
           onClick={() => { remove.reset(); update.mutate({ id, is_active: !is_active }) }}>
           {is_active ? <PowerOff size={16} aria-hidden /> : <Power size={16} aria-hidden />}{toggle}
         </ActionButton>
-        {is_active && <Button variant="ghost" className="size-11 p-0 text-red-700" disabled={busy}
-          aria-label={`${t('Remove', 'Rimuovi')} ${name}`} onClick={() => setConfirm(true)}>
+        <Button variant="ghost" className="size-11 p-0 text-red-700" disabled={busy}
+          aria-label={`${t('Delete', 'Elimina')} ${name}`} onClick={() => setConfirm(true)}>
           <UserMinus size={17} aria-hidden />
-        </Button>}
+        </Button>
       </div>
-      {(update.isError || remove.isError) && <Failure />}
-      {confirm && <ConfirmDialog open pending={remove.isPending} variant="destructive" title={`${t('Remove', 'Rimuovere')} ${name}?`}
-        description={t('This deactivates the profile and stops new bookings.', 'Il profilo verrà disattivato e non potrà ricevere nuove prenotazioni.')}
-        confirmLabel={t('Remove', 'Rimuovi')} onCancel={() => setConfirm(false)}
+      {isAxiosError(remove.error) && remove.error.response?.data?.code === 'BARBER_HAS_APPOINTMENTS'
+        ? <p role="alert" className="text-sm text-red-700">{t('This barber has appointments. Deactivate the profile to keep booking history.', 'Questo barbiere ha appuntamenti. Disattiva il profilo per conservare lo storico.')}</p>
+        : (update.isError || remove.isError) && <Failure />}
+      {confirm && <ConfirmDialog open pending={remove.isPending} variant="destructive" title={`${t('Delete', 'Eliminare')} ${name}?`}
+        description={t('Permanently delete this profile, services and schedule? This cannot be undone.', 'Eliminare definitivamente il profilo, i servizi e gli orari? Questa azione è irreversibile.')}
+        confirmLabel={t('Delete', 'Elimina')} onCancel={() => setConfirm(false)}
         onConfirm={() => { update.reset(); remove.mutate(id, {
           onSuccess: () => notify(t('Barber removed', 'Barbiere rimosso')),
           onSettled: () => setConfirm(false),

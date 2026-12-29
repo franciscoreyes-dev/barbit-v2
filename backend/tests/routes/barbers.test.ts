@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 vi.mock('../../src/services/barber', () => ({
   listBarbers: vi.fn(),
   updateBarber: vi.fn(),
-  deactivateBarber: vi.fn(),
+  deleteBarber: vi.fn(),
 }))
 
 vi.mock('../../src/lib/require-auth', () => ({
@@ -15,7 +15,7 @@ vi.mock('../../src/lib/require-auth', () => ({
   }),
 }))
 
-import { listBarbers, updateBarber, deactivateBarber } from '../../src/services/barber'
+import { listBarbers, updateBarber, deleteBarber } from '../../src/services/barber'
 import { requireAuth, requireOwner } from '../../src/lib/require-auth'
 import { AppError } from '../../src/lib/errors'
 import Fastify from 'fastify'
@@ -152,7 +152,7 @@ describe('DELETE /barbers/:id', () => {
   beforeEach(() => vi.clearAllMocks())
 
   it('returns 204 on success', async () => {
-    vi.mocked(deactivateBarber).mockResolvedValue(undefined)
+    vi.mocked(deleteBarber).mockResolvedValue(undefined)
 
     const res = await app.inject({
       method: 'DELETE',
@@ -160,14 +160,14 @@ describe('DELETE /barbers/:id', () => {
       headers: { authorization: 'Bearer token' },
     })
     expect(res.statusCode).toBe(204)
-    expect(deactivateBarber).toHaveBeenCalledWith(
+    expect(deleteBarber).toHaveBeenCalledWith(
       'barber-1',
       expect.objectContaining({ role: 'owner' })
     )
   })
 
   it('calls requireOwner preHandler', async () => {
-    vi.mocked(deactivateBarber).mockResolvedValue(undefined)
+    vi.mocked(deleteBarber).mockResolvedValue(undefined)
 
     await app.inject({
       method: 'DELETE',
@@ -178,8 +178,8 @@ describe('DELETE /barbers/:id', () => {
     expect(vi.mocked(requireOwner)).toHaveBeenCalled()
   })
 
-  it('returns 404 when deactivateBarber throws BARBER_NOT_FOUND', async () => {
-    vi.mocked(deactivateBarber).mockRejectedValue(new AppError('BARBER_NOT_FOUND', 404))
+  it('returns 404 when deleteBarber throws BARBER_NOT_FOUND', async () => {
+    vi.mocked(deleteBarber).mockRejectedValue(new AppError('BARBER_NOT_FOUND', 404))
 
     const res = await app.inject({
       method: 'DELETE',
@@ -190,8 +190,8 @@ describe('DELETE /barbers/:id', () => {
     expect(JSON.parse(res.body)).toMatchObject({ code: 'BARBER_NOT_FOUND' })
   })
 
-  it('returns 403 when deactivateBarber throws FORBIDDEN', async () => {
-    vi.mocked(deactivateBarber).mockRejectedValue(new AppError('FORBIDDEN', 403))
+  it('returns 403 when deleteBarber throws FORBIDDEN', async () => {
+    vi.mocked(deleteBarber).mockRejectedValue(new AppError('FORBIDDEN', 403))
 
     const res = await app.inject({
       method: 'DELETE',
