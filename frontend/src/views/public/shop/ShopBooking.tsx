@@ -1,3 +1,4 @@
+import { MotionPanel } from '@/components/ui/motion-panel'
 import { useState, type ReactNode } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { isDemo } from '@/lib/demo'
@@ -66,17 +67,19 @@ export default function ShopBooking({ shop, barbers, onBook, backLink }: ShopPro
         {b => <><Portrait barber={b} /><span className="choice-name">{b.name}</span></>}
       </ChoiceGrid>
       <h2>{serviceLabel}</h2>
-      {selection.offer && !service && services.length > 0 && <p role="status" className="choice-notice">
-        {t('That option is unavailable. Choose another service or barber.',
-          'Questa opzione non è disponibile. Scegli un altro servizio o barbiere.')}
-      </p>}
-      {services.length ? <ChoiceGrid label={serviceLabel} items={services} selected={service}
-        onPick={s => choose({ barberId: selection.barberId, offer: offerKey(s), serviceId: s.id })}>
-        {s => <>
-          <span className="shop-tool"><ToolIcon name={s.name} /></span>
-          <ServiceInfo service={s} />
-        </>}
-      </ChoiceGrid> : <p role="status">{t('No services available.', 'Nessun servizio disponibile.')}</p>}
+      <MotionPanel position={barbers.findIndex(item => item.id === barber?.id)}>
+        {selection.offer && !service && services.length > 0 && <p role="status" className="choice-notice">
+          {t('That option is unavailable. Choose another service or barber.',
+            'Questa opzione non è disponibile. Scegli un altro servizio o barbiere.')}
+        </p>}
+        {services.length ? <ChoiceGrid label={serviceLabel} items={services} selected={service}
+          onPick={s => choose({ barberId: selection.barberId, offer: offerKey(s), serviceId: s.id })}>
+          {s => <>
+            <span className="shop-tool"><ToolIcon name={s.name} /></span>
+            <ServiceInfo service={s} />
+          </>}
+        </ChoiceGrid> : <p role="status">{t('No services available.', 'Nessun servizio disponibile.')}</p>}
+      </MotionPanel>
       <div className="booking-bar">
         <BookingButton barber={barber} service={service} onBook={onBook} showPending />
       </div>

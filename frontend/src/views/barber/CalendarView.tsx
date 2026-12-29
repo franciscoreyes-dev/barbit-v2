@@ -1,3 +1,4 @@
+import { MotionPanel } from '@/components/ui/motion-panel'
 import { useState } from 'react'
 import { useBarberAppointments } from '@/hooks/useAppointments'
 import { useStaffShop } from '@/components/layout/StaffLayout'
@@ -21,8 +22,10 @@ function Calendar({ barberId }: { barberId: string }) {
   return (
     <>
       <DateControls date={date} today={today} onChange={setDate} strip />
-      {query.isLoading ? <Loading /> : query.isError ? <Retry retry={query.refetch} /> :
-        <AppointmentList appointments={query.data ?? []} refresh={query.refetch} />}
+      <MotionPanel position={date} loading={query.isLoading}>
+        {query.isLoading ? <Loading /> : query.isError ? <Retry retry={query.refetch} /> :
+          <AppointmentList appointments={query.data ?? []} refresh={query.refetch} />}
+      </MotionPanel>
     </>
   )
 }

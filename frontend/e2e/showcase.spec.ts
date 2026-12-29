@@ -272,3 +272,28 @@ test('save button shows pending, retry and success without losing edits', async 
   await expect(page.getByRole('status')).toContainText('Changes discarded')
   await expect(city).toHaveValue('Verona')
 })
+
+test('booking moves with the date and respects reduced motion', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 })
+  await page.goto('/')
+  await button(page, /^Customer/).click()
+  await link(page, /Officina Barber/).click()
+  await chooseService(page)
+  const results = page.locator('[aria-live="polite"] > .motion-viewport')
+  await expect(results).toHaveAttribute('aria-busy', 'false')
+  const days = page.locator('.day-strip button')
+  const marker = page.locator('.day-marker')
+  for (const [index, direction] of [[4, 1], [1, -1]]) {
+    await days.nth(index).click()
+    await expect.poll(() => results.evaluate(el => {
+      const effect = el.firstElementChild?.getAnimations()[0]?.effect as KeyframeEffect | undefined
+      return Math.sign(parseFloat(String(effect?.getKeyframes()[0].translate)))
+    }), { intervals: [20, 40] }).toBe(direction)
+    await expect.poll(async () => Math.abs((await marker.boundingBox())!.x - (await days.nth(index).boundingBox())!.x)).toBeLessThan(1)
+    await check(page)
+  }
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await days.nth(3).click()
+  await expect(results).toHaveAttribute('aria-busy', 'false')
+  expect(await results.evaluate(el => el.firstElementChild?.getAnimations().length)).toBe(0)
+})

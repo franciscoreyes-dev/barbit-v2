@@ -1,3 +1,4 @@
+import { MotionPanel } from '@/components/ui/motion-panel'
 import { useState } from 'react'
 import { ArrowRight, Clock3 } from 'lucide-react'
 import { useSlots } from '@/hooks/useSlots'
@@ -49,19 +50,21 @@ export default function TimePicker({ booking, day, onDay, onContinue, taken }: P
         <p className="flex items-center gap-1.5 text-sm text-slate-600"><Clock3 size={15} aria-hidden />{timezone}</p>
       </div>
       <div aria-live="polite">
-        {!valid ? <p>{t('Select today or a later date.', 'Scegli oggi o una data futura.')}</p>
-          : refreshing ? <Loading />
-          : query.isError ? <Failure retry={() => query.refetch()}>{t('Could not load times.', 'Impossibile caricare gli orari.')}</Failure>
-          : slots?.length ? (
-            <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
-              {slots.map(value => (
-                <button type="button" key={value} aria-pressed={slot === value} onClick={() => setSlot(value)}
-                  className="pick tabular-nums">
-                  {shopTime(value, timezone)}
-                </button>
-              ))}
-            </div>
-          ) : <p className="text-sm text-slate-600">{t('No times left. Try a different day.', 'Nessun orario disponibile. Prova un altro giorno.')}</p>}
+        <MotionPanel position={day} loading={valid && refreshing}>
+          {!valid ? <p>{t('Select today or a later date.', 'Scegli oggi o una data futura.')}</p>
+            : refreshing ? <Loading />
+            : query.isError ? <Failure retry={() => query.refetch()}>{t('Could not load times.', 'Impossibile caricare gli orari.')}</Failure>
+            : slots?.length ? (
+              <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
+                {slots.map(value => (
+                  <button type="button" key={value} aria-pressed={slot === value} onClick={() => setSlot(value)}
+                    className="pick tabular-nums">
+                    {shopTime(value, timezone)}
+                  </button>
+                ))}
+              </div>
+            ) : <p className="text-sm text-slate-600">{t('No times left. Try a different day.', 'Nessun orario disponibile. Prova un altro giorno.')}</p>}
+        </MotionPanel>
       </div>
       <div className="booking-bar">
         <Button size="lg" className="w-full" disabled={!canContinue} onClick={() => onContinue(slot)}>

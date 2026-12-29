@@ -1,3 +1,4 @@
+import { usePanelMotion } from '@/components/ui/motion-panel'
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { inboxKey } from '@/hooks/useInbox'
@@ -51,8 +52,8 @@ function BookingForm({ shop, barber, draft }: { shop: ApiShop; barber: ApiBarber
   const active = services.data?.filter(service => service.is_active)
   const service = active?.find(service => service.id === serviceId)
   const step = !service ? 1 : !slot ? 2 : 3
-  const heading = useRef<HTMLHeadingElement>(null)
-  useEffect(() => { heading.current?.focus() }, [step])
+  const heading = usePanelMotion<HTMLHeadingElement>(step, services.isLoading)
+  useEffect(() => { heading.current?.focus() }, [step, heading])
 
   function setServiceId(id: string) {
     const next = new URLSearchParams(params)

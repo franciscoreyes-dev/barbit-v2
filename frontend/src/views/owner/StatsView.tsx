@@ -1,3 +1,4 @@
+import { MotionPanel } from '@/components/ui/motion-panel'
 import { useState } from 'react'
 import { useShopStats, type ShopStats } from '@/hooks/useShops'
 import { useStaffShop } from '@/components/layout/StaffLayout'
@@ -23,8 +24,10 @@ export default function StatsView() {
       </PageTitle>
       <DateControls date={date} today={today} week={week} onChange={setDate} />
       {filter}
-      {stats.isLoading && <Loading />}
-      {stats.isError ? <Retry retry={stats.refetch} /> : stats.data && <Report stats={stats.data} days={days} />}
+      <MotionPanel position={date + Number(week)} loading={stats.isLoading} filter={ids.join()}>
+        {stats.isLoading && <Loading />}
+        {stats.isError ? <Retry retry={stats.refetch} /> : stats.data && <Report stats={stats.data} days={days} />}
+      </MotionPanel>
     </>
   )
 }

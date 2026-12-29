@@ -1,3 +1,4 @@
+import { MotionPanel } from '@/components/ui/motion-panel'
 import { useState } from 'react'
 import { useStaffShop } from '@/components/layout/StaffLayout'
 import { PageTitle } from '@/components/layout/StaffUI'
@@ -21,14 +22,16 @@ export default function DashboardView() {
       </PageTitle>
       <DateControls date={date} today={today} week={week} onChange={setDate} strip={!week} />
       {filter}
-      {week ? (
-        <div className="grid gap-2 sm:grid-cols-3 lg:grid-cols-7">
-          {weekOf(date).map(day => (
-            <DayColumn key={day} date={day} ids={ids} selected={date === day}
-              openDay={() => { setDate(day); setWeek(false) }} />
-          ))}
-        </div>
-      ) : <DayColumn date={date} ids={ids} />}
+      <MotionPanel position={date + Number(week)} filter={ids.join()}>
+        {week ? (
+          <div className="grid gap-2 sm:grid-cols-3 lg:grid-cols-7">
+            {weekOf(date).map(day => (
+              <DayColumn key={day} date={day} ids={ids} selected={date === day}
+                openDay={() => { setDate(day); setWeek(false) }} />
+            ))}
+          </div>
+        ) : <DayColumn date={date} ids={ids} />}
+      </MotionPanel>
     </>
   )
 }

@@ -1,3 +1,4 @@
+import { usePanelMotion } from '@/components/ui/motion-panel'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { DayStrip } from '@/components/ui/day-strip'
 import { Input } from '@/components/ui/input'
@@ -30,13 +31,14 @@ interface Props {
 }
 
 export function DateControls({ date, today, week, onChange, strip }: Props) {
+  const heading = usePanelMotion<HTMLHeadingElement>(date + Number(week))
   const days = weekOf(date)
   const step = week ? 7 : 1
   const arrow = 'grid size-11 shrink-0 place-items-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-blue-50'
   return (
     <div className="mb-5">
       <div className="grid grid-cols-[1fr_auto] items-center gap-x-2 gap-y-3 md:grid-cols-[1fr_auto_auto]">
-        <h2 aria-live="polite" className="text-xl font-semibold first-letter:uppercase sm:text-2xl">
+        <h2 ref={heading} aria-live="polite" className="text-xl font-semibold first-letter:uppercase sm:text-2xl">
           {week ? `${dateLabel(days[0], { day: 'numeric', month: 'short' })} – ${dateLabel(days[6])}` : dateLabel(date, { dateStyle: 'full' })}
         </h2>
         <div className="col-span-2 row-start-2 flex items-center gap-1.5 md:col-span-1 md:col-start-2 md:row-start-1">
