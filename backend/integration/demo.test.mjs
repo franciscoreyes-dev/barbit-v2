@@ -60,6 +60,36 @@ test('isolation, invitation, JWT scope, reset and expiry', async () => {
   } finally { Date.now=now }
 })
 
+test('rejects unusable profiles, malformed filters and inactive barber sessions', async () => {
+  const owner = await role(null,'owner')
+  const shop = '/shops/'+owner.shopId
+  for (const name of ['Search','Mine','!!!']) {
+    await request(owner,'PATCH',shop,{name},409)
+  }
+  for (const params of ['from=0000-01-01&to=2025-01-01','from=2025-01-01&to=2025-01-03&barberIds=x&barberIds=y']) {
+    await request(owner,'GET',shop+'/stats?'+params,undefined,422)
+  }
+  const who = await role(owner,'barber')
+  const path = '/barbers/'+owner.barberId
+  await request(owner,'DELETE',path,undefined,204)
+  await request(who,'GET','/shops/mine',undefined,401)
+  const failed = await request(owner,'POST','/demo/session',{role:'barber'},409)
+  assert.equal(failed.code,'DEMO_BARBER_INACTIVE')
+  await request(owner,'PATCH',path,{is_active:true},204)
+  assert.equal((await get(await role(owner,'barber'),'/shops/mine')).id,owner.shopId)
+})
+
+test('concurrent OTP requests leave the newest inbox code usable exactly once', async () => {
+  const visitor = await role(null,'customer')
+  const contact = {shopId: visitor.shopId,phone: visitor.phone}
+  await Promise.all([1,2].map(()=>request(visitor,'POST','/auth/otp/send',contact)))
+  const [latest,old] = await get(visitor,'/demo/inbox')
+  const verify = code => request(visitor,'POST','/auth/otp/verify',{...contact,code},[200,400])
+  assert.ok((await verify(latest.code)).token)
+  assert.equal((await verify(old.code)).code,'OTP_INVALID')
+  assert.equal((await verify(latest.code)).code,'OTP_INVALID')
+})
+
 test('two customer race, retry, staff calendars, other barber and cancellation', async () => {
   const customer = await role(null,'customer')
   const second = await otp(customer)

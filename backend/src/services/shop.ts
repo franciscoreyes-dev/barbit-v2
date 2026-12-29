@@ -1,4 +1,4 @@
-import slugify from 'slugify'
+import { shopSlug } from '../lib/shop-slug'
 import { db } from '../db/pool'
 import { AppError } from '../lib/errors'
 import { OwnerBarberPayload } from '../lib/jwt'
@@ -99,7 +99,7 @@ export async function updateShop(shopId: string, user: OwnerBarberPayload, data:
 
   let slug: string | undefined
   if (data.name !== undefined) {
-    slug = slugify(data.name, { lower: true, strict: true })
+    slug = shopSlug(data.name)
     const conflictRes = await db.query(
       `SELECT id FROM shops WHERE slug = $1 AND id != $2`,
       [slug, shopId]

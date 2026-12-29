@@ -1,15 +1,22 @@
 import { FastifyInstance } from 'fastify'
 import { z } from 'zod'
+import { shopDate } from '../lib/time'
 import { searchShops, getShopBySlug, updateShop, getShopById, getShopStats } from '../services/shop'
 import { requireAuth, requireOwner } from '../lib/require-auth'
 import { OwnerBarberPayload } from '../lib/jwt'
 
+const statsQuery = z.object({
+  from: shopDate,
+  to: shopDate,
+  barberIds: z.string().transform(value => value.split(',')).pipe(z.array(z.string().uuid()).min(1)).optional(),
+}).refine(({ from, to }) => from <= to)
+
 const updateShopSchema = z.object({
-  name: z.string().min(1).optional(),
+  name: z.string().trim().min(1).max(100).optional(),
   address: z.string().min(1).optional(),
-  city: z.string().min(1).optional(),
-  phone: z.string().min(1).optional(),
-  email: z.string().email().optional(),
+  city: z.string().min(1).max(100).optional(),
+  phone: z.string().min(1).max(20).optional(),
+  email: z.string().email().max(255).optional(),
   timezone: z.string().max(50).refine(zone => {
     try {
       new Intl.DateTimeFormat('en', { timeZone: zone })
@@ -40,12 +47,11 @@ export async function shopRoutes(app: FastifyInstance) {
     '/shops/:id/stats',
     { preHandler: requireOwner },
     async (req, reply) => {
-      const { from, to, barberIds } = req.query
-      if (!from || !to || !z.string().date().safeParse(from).success || !z.string().date().safeParse(to).success || from > to) return reply.code(422).send({ code: 'VALIDATION_ERROR', message: 'from and to are required' })
-      const barberIdList = barberIds ? barberIds.split(',').filter(Boolean) : undefined
-      if (barberIds !== undefined && (!barberIdList?.length || !z.array(z.string().uuid()).safeParse(barberIdList).success)) {
+      const query = statsQuery.safeParse(req.query)
+      if (!query.success || !z.string().uuid().safeParse(req.params.id).success) {
         return reply.code(422).send({ code: 'VALIDATION_ERROR' })
       }
+      const { from, to, barberIds: barberIdList } = query.data
       const stats = await getShopStats(req.params.id, from, to, req.user!, barberIdList)
       return reply.send(stats)
     }

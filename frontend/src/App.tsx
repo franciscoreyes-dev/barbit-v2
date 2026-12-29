@@ -1,3 +1,4 @@
+import { isAxiosError } from 'axios'
 import { useRef, useState } from 'react'
 import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -38,7 +39,12 @@ function useSwitch() {
   })
 }
 
-function SwitchError() {
+function SwitchError({ error }: {error:unknown}) {
+  if (isAxiosError(error) && error.response?.data?.code === 'DEMO_BARBER_INACTIVE') {
+    return <p role="alert" className="p-3 text-center bg-red-50 text-red-800 text-sm">
+      {t('Andrea is inactive. Choose Owner → Barbers to reactivate him.', 'Andrea non è attivo. Seleziona Titolare → Barbieri per riattivarlo.')}
+    </p>
+  }
   return <p role="alert" className="p-3 text-center bg-red-50 text-red-800 text-sm">
     {t('Could not open the demo. Try choosing a role again.', 'Demo non disponibile. Riprova a scegliere un ruolo.')}
   </p>
@@ -60,7 +66,7 @@ export function Showroom() {
           <ArrowUpRight aria-hidden size={21}/>
         </button>)}
       </div>
-      {action.isError && <SwitchError />}
+      {action.isError && <SwitchError error={action.error} />}
       <p className="mt-5 text-xs text-slate-500">{t('Private demo · Sample data only · No messages sent', 'Demo privata · Dati simulati · Nessun invio reale')}</p>
     </section>
   </main>
@@ -83,7 +89,7 @@ function InboxButton() {
       {inbox.data?.map((message,i) => <div key={i} className="py-3 border-t border-slate-200 text-sm break-words">
         {message.kind === 'invite' && message.token
           ? <Link className="underline" to={'/invite/' + message.token} onClick={() => dialog.current?.close()}>{t('Open staff invitation','Apri invito staff')}</Link>
-          : message.kind === 'otp' ? <b>{t('Verification code', 'Codice di verifica')} · {message.code}</b> : message.body}
+          : message.kind === 'otp' ? <b>{t('Verification code', 'Codice di verifica')} · {message.code}</b> : message.kind === 'confirmation' ? message.body.replace('Prenotazione confermata per', t('Booking confirmed for', 'Prenotazione confermata per')) : message.body}
       </div>)}
     </dialog>
   </>
@@ -111,7 +117,7 @@ export function DemoFrame() {
         }}><Globe size={16}/> {lang === 'en' ? 'IT' : 'EN'}</button>
       </div>
     </header>
-    {action.isError && <SwitchError/>}
+    {action.isError && <SwitchError error={action.error}/>}
     {session && <ConfirmDialog open={reset} title={resetText} description={t('Replace your bookings and changes with fresh sample data?', 'Sostituire le tue prenotazioni e modifiche con nuovi dati di esempio?')}
       onCancel={() => setReset(false)} onConfirm={() => { setReset(false); action.mutate({role: session.role, reset:true}) }}/>}
     <div key={session?.sessionId + ':' + session?.role}><Outlet/></div>

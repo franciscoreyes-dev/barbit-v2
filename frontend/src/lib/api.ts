@@ -22,7 +22,7 @@ api.interceptors.response.use(undefined, error => {
   if (error.response?.status === 401) {
     const headers = error.config?.headers
     const expired = error.response.data?.code === 'DEMO_EXPIRED'
-    if (isDemo && expired && getDemo()?.sessionId === headers?.get('X-Demo-Session')) {
+    if (isDemo && expired && getDemo() && getDemo()?.sessionId === headers?.get('X-Demo-Session')) {
       for (const key of ['demo','customer','staff','selectedDay']) sessionStorage.removeItem(key)
       window.location.replace('/?expired=1')
     } else if (!isDemo && staffToken() && headers?.get('Authorization') === 'Bearer ' + staffToken()) {

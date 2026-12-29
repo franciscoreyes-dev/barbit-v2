@@ -43,15 +43,32 @@ try {
   Invoke-BarbitStep node @('backend/dist/db/migrate.js')
   if ($Verify) {
     Invoke-BarbitStep npm.cmd @('run','integration','--prefix','backend')
-    Invoke-BarbitStep npm.cmd @('run','e2e','--prefix','frontend')
-  } else {
-    $api = Start-Process node -ArgumentList 'backend/dist/index.js' -WindowStyle Hidden -PassThru
-    try {
-      Set-Location frontend
-      Invoke-BarbitStep node @('node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port','54173','--strictPort')
-    } finally {
-      if (!$api.HasExited) { Stop-Process -InputObject $api }
+  }
+  $api = Start-Process node -ArgumentList 'backend/dist/index.js' -WindowStyle Hidden -PassThru
+  $web = $null
+  try {
+    $web = Start-Process node -WorkingDirectory (Join-Path (Get-Location) 'frontend') -ArgumentList 'node_modules/vite/bin/vite.js preview --host 127.0.0.1 --port 54173 --strictPort' -WindowStyle Hidden -PassThru
+    foreach ($url in @("$env:VITE_API_URL/health", $env:FRONTEND_URL)) {
+      for ($i = 0; $i -lt 60; $i++) {
+        if ($api.HasExited -or $web.HasExited) { throw 'Barbit stopped during startup. Check ports 53002 and 54173.' }
+        try {
+          Invoke-WebRequest -UseBasicParsing -Uri $url -TimeoutSec 2 | Out-Null
+          break
+        } catch { Start-Sleep -Milliseconds 250 }
+      }
+      if ($i -eq 60) { throw "Timeout waiting for $url" }
     }
+    Write-Host "Barbit demo ready at $env:FRONTEND_URL"
+    if ($Verify) {
+      $env:WEB_URL = $env:FRONTEND_URL
+      Invoke-BarbitStep npm.cmd @('run','e2e','--prefix','frontend')
+    } else {
+      Write-Host 'Press Ctrl+C to stop the demo and discard the temporary cluster.'
+      while (!$web.HasExited -and !$api.HasExited) { Start-Sleep -Seconds 1 }
+    }
+  } finally {
+    if ($web -and !$web.HasExited) { Stop-Process -InputObject $web }
+    if (!$api.HasExited) { Stop-Process -InputObject $api }
   }
 } finally {
   Invoke-BarbitStep "$bin/pg_ctl.exe" @('-D',$cluster,'-m','fast','-w','stop')

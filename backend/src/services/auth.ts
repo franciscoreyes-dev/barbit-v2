@@ -1,5 +1,5 @@
 import bcrypt from 'bcrypt'
-import slugify from 'slugify'
+import { shopSlug } from '../lib/shop-slug'
 import { db } from '../db/pool'
 import { AppError } from '../lib/errors'
 import { signToken } from '../lib/jwt'
@@ -18,7 +18,7 @@ export async function registerOwner(data: RegisterInput) {
   const existing = await db.query('SELECT id FROM users WHERE email = $1', [email])
   if (existing.rows.length > 0) throw new AppError('EMAIL_TAKEN', 409)
 
-  const slug = slugify(shopName, { lower: true, strict: true })
+  const slug = shopSlug(shopName)
 
   const slugExists = await db.query('SELECT id FROM shops WHERE slug = $1', [slug])
   if (slugExists.rows.length > 0) throw new AppError('SLUG_TAKEN', 409)
