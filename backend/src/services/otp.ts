@@ -1,6 +1,7 @@
 import { createHash, randomInt } from 'crypto'
 import { sendOtpMessage } from './notifications'
 import { db } from '../db/pool'
+import { currentDemo } from '../demo/context'
 import { AppError } from '../lib/errors'
 import { signToken, CustomerPayload } from '../lib/jwt'
 
@@ -13,23 +14,37 @@ function hashCode(code: string): string {
 }
 
 export async function sendOtp(phone: string, shopId: string): Promise<void> {
+  const demo = currentDemo()
   const code = generateCode()
-  const codeHash = hashCode(code)
-  const expiresAt = new Date(Date.now() + 10 * 60 * 1000)
-
-  await db.query(
-    `UPDATE otp_codes SET used_at = now()
-     WHERE phone = $1 AND shop_id = $2 AND used_at IS NULL AND expires_at > now()`,
-    [phone, shopId]
-  )
-
-  const inserted = await db.query(
-    `INSERT INTO otp_codes (phone, code, expires_at, shop_id)
-     SELECT $1, $2, $3, id FROM shops WHERE id = $4`,
-    [phone, codeHash, expiresAt, shopId]
-  )
-  if (!inserted.rowCount) throw new AppError('SHOP_NOT_FOUND', 404)
-  await sendOtpMessage(phone, code)
+  const client = await db.connect()
+  try {
+    await client.query('BEGIN')
+    // Lock even the first send, when there is no OTP row to lock yet.
+    await client.query(
+      "SELECT pg_advisory_xact_lock(hashtextextended('otp:' || $2::uuid::text || ':' || $1::text, 0))",
+      [phone, shopId]
+    )
+    await client.query(
+      `UPDATE otp_codes SET used_at = now()
+       WHERE phone = $1 AND shop_id = $2 AND used_at IS NULL AND expires_at > now()`,
+      [phone, shopId]
+    )
+    const inserted = await client.query(
+      `INSERT INTO otp_codes (phone, code, expires_at, shop_id)
+       SELECT $1, $2, clock_timestamp() + interval '10 minutes', id FROM shops WHERE id = $3`,
+      [phone, hashCode(code), shopId]
+    )
+    if (!inserted.rowCount) throw new AppError('SHOP_NOT_FOUND', 404)
+    // Allocate the inbox entry before releasing the lock so its order matches the codes.
+    if (demo) await sendOtpMessage(phone, code, client)
+    await client.query('COMMIT')
+  } catch (error) {
+    await client.query('ROLLBACK')
+    throw error
+  } finally {
+    client.release()
+  }
+  if (!demo) await sendOtpMessage(phone, code)
 }
 
 export async function verifyOtp(phone: string, code: string, shopId: string, name?: string): Promise<{ token: string }> {
