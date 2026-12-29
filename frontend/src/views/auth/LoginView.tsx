@@ -6,7 +6,8 @@ import { useNavigate, Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
+import { PhotoSplit } from '@/components/layout/PhotoSplit'
+import photo from '@/views/public/shop/photos/tools.webp'
 import api from '@/lib/api'
 import { useAuth } from '@/hooks/useAuth'
 import { getStoredUser } from '@/lib/auth'
@@ -37,36 +38,30 @@ export default function LoginView() {
   })
 
   return (
-    <main className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
-      <Card className="w-full max-w-md">
-        <CardHeader>
-          <CardTitle>Accedi a Barbit</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit(d => mutation.mutate(d))} className="space-y-4">
-            <div className="space-y-1">
-              <Label htmlFor="email">Email</Label>
-              <Input id="email" type="email" placeholder="owner@barberia.it" {...register('email')} />
-              {errors.email && <p className="text-red-600 text-xs">{errors.email.message}</p>}
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor="password">Password</Label>
-              <Input id="password" type="password" {...register('password')} />
-              {errors.password && <p className="text-red-600 text-xs">{errors.password.message}</p>}
-            </div>
-            {mutation.error && (
-              <p className="text-red-600 text-sm animate-fade-in" role="alert">Credenziali non valide</p>
-            )}
-            <Button type="submit" className="w-full" disabled={mutation.isPending}>
-              {mutation.isPending ? 'Accesso in corso...' : 'Accedi'}
-            </Button>
-            <p className="text-center text-slate-500 text-sm">
-              Nessun account?{' '}
-              <Link to="/auth/register" className="text-blue-600 hover:underline">Registra il tuo negozio</Link>
-            </p>
-          </form>
-        </CardContent>
-      </Card>
-    </main>
+    <PhotoSplit title="Accesso staff" photo={photo}>
+      <h1 className="page-title mb-5">Accedi a Barbit</h1>
+      <form onSubmit={handleSubmit(d => mutation.mutate(d))} className="mt-5 space-y-5">
+        <div className="space-y-1">
+          <Label htmlFor="email">Email</Label>
+          <Input id="email" type="email" placeholder="owner@barberia.it" {...register('email')} />
+          {errors.email && <p className="text-red-600 text-xs">{errors.email.message}</p>}
+        </div>
+        <div className="space-y-1">
+          <Label htmlFor="password">Password</Label>
+          <Input id="password" type="password" {...register('password')} />
+          {errors.password && <p className="text-red-600 text-xs">{errors.password.message}</p>}
+        </div>
+        {mutation.error && (
+          <p className="text-red-600 text-sm animate-fade-in" role="alert">Credenziali non valide</p>
+        )}
+        <Button size="lg" type="submit" className="w-full" disabled={mutation.isPending}>
+          {mutation.isPending ? 'Accesso in corso...' : 'Accedi'}
+        </Button>
+        <p className="text-center text-slate-500 text-sm">
+          Nessun account?{' '}
+          <Link to="/auth/register" className="text-blue-600 hover:underline">Registra il tuo negozio</Link>
+        </p>
+      </form>
+    </PhotoSplit>
   )
 }

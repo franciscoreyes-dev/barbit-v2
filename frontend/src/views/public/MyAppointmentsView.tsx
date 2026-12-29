@@ -30,12 +30,12 @@ function Appointment({ item, now, pending, onCancel }: {
   return (
     <article className={card}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-xl font-semibold text-blue-900">{item.service_name}</h3>
-        <span className={`rounded-full px-3 py-1 text-xs font-bold ${upcoming ? 'bg-blue-100 text-blue-900' : 'bg-slate-100 text-slate-700'}`}>
+        <h3 className="text-xl font-semibold text-slate-900">{item.service_name}</h3>
+        <span className={`rounded-xl px-3 py-1 text-[13px] font-medium ${upcoming ? 'bg-blue-50 text-blue-700' : 'bg-slate-100 text-slate-700'}`}>
           {statuses[status]}
         </span>
       </div>
-      <div className="mt-4 space-y-2 text-sm text-slate-700 [&>p]:flex [&>p]:items-center [&>p]:gap-2 [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-[#99452d]">
+      <div className="mt-4 space-y-2 text-sm text-slate-700 [&>p]:flex [&>p]:items-center [&>p]:gap-2 [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-slate-500">
         <p><CalendarDays aria-hidden />{longDate(start_time, timezone)}</p>
         <p><Clock3 aria-hidden />{shopTime(start_time, timezone)} – {shopTime(end_time, timezone)} · {timezone}</p>
         <p><MapPin aria-hidden />{item.shop_name}</p>
@@ -43,9 +43,9 @@ function Appointment({ item, now, pending, onCancel }: {
       </div>
       {(item.price != null || upcoming) && (
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-4">
-          {item.price != null && <strong className="text-blue-800">{price(item.price)}</strong>}
+          {item.price != null && <strong className="text-slate-900">{price(item.price)}</strong>}
           {canCancel(item, now) ? (
-            <Button className="min-h-11 rounded-xl text-[#99452d]" variant="outline" disabled={pending} onClick={onCancel}>
+            <Button className="min-h-11 rounded-xl text-red-700" variant="outline" disabled={pending} onClick={onCancel}>
               {t('Cancel appointment', 'Annulla appuntamento')}
             </Button>
           ) : upcoming && <p className="text-sm text-slate-600">{t('Less than 12 hours left. Contact the shop to make changes.', 'Mancano meno di 12 ore. Per modifiche contatta il salone.')}</p>}
@@ -95,7 +95,7 @@ export default function MyAppointmentsView() {
       )}
       {(!token || expired || appointments.data?.length === 0) && (
         <div className={`${card} space-y-4 text-center`}>
-          <CalendarDays className="mx-auto text-[#99452d]" size={32} aria-hidden />
+          <CalendarDays className="mx-auto text-slate-500" size={32} aria-hidden />
           <p>{expired ? t('Your session has expired.', 'La sessione è scaduta.')
             : !token ? t('Book and verify your number to see appointments here.', 'Prenota e verifica il numero per vedere qui i tuoi appuntamenti.')
             : t('No appointments yet.', 'Non hai ancora appuntamenti.')}</p>
@@ -103,13 +103,13 @@ export default function MyAppointmentsView() {
         </div>
       )}
       {cancel.isError && <Failure>{t('Could not cancel. Check the appointment and try again.', 'Annullamento non riuscito. Controlla l’appuntamento e riprova.')}</Failure>}
-      {cancel.isSuccess && <p role="status" className="rounded-xl bg-blue-50 p-4 text-blue-900">{t('Appointment cancelled.', 'Appuntamento annullato.')}</p>}
+      {cancel.isSuccess && <p role="status" className="rounded-xl bg-blue-50 p-4 text-slate-900">{t('Appointment cancelled.', 'Appuntamento annullato.')}</p>}
       {!expired && [
         { heading: t('Upcoming', 'In programma'), items: upcoming },
         { heading: t('History', 'Storico'), items: history },
       ].map(({ heading, items }) => items.length > 0 && (
         <section key={heading} className="mt-6 space-y-4">
-          <h2 className="text-2xl font-semibold text-blue-900">{heading}</h2>
+          <h2 className="section-title">{heading}</h2>
           {items.map(item => (
             <Appointment key={item.id} item={item} now={now} pending={cancel.isPending} onCancel={() => { cancel.reset(); setSelected(item) }} />
           ))}

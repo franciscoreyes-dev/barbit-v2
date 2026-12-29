@@ -1,20 +1,21 @@
 import type { ReactNode } from 'react'
 import { ArrowLeft, CalendarDays, Clock3, MapPin, Scissors } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { buttonVariants } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { shopTime, t } from '@/lib/i18n'
 import { isDemo } from '@/lib/demo'
 import { longDate, price, type Booking } from './customer'
 
 export const explore = isDemo ? '/explore' : '/'
-export const title = 'text-3xl font-semibold tracking-tight text-blue-900 sm:text-4xl'
-export const card = 'rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6'
-export const accent = 'text-xs font-bold uppercase tracking-[0.14em] text-[#99452d]'
-export const action = 'inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-blue-700 px-5 text-sm font-bold text-white transition-colors hover:bg-blue-800'
+export const title = 'page-title'
+export const card = 'surface'
+export const accent = 'page-detail'
+export const action = buttonVariants({ size: 'lg' })
 
 export function Page({ children, wide = false }: { children: ReactNode; wide?: boolean }) {
   return (
-    <main className={`mx-auto w-full px-4 pb-16 pt-5 text-slate-900 [overflow-wrap:anywhere] sm:px-7 sm:pt-10 ${wide ? 'max-w-5xl' : 'max-w-2xl'}`}>
+    <main className={`frame-width pb-16 pt-5 sm:pt-10 ${wide ? 'max-w-5xl' : 'max-w-[640px]'}`}>
       {children}
     </main>
   )
@@ -51,10 +52,10 @@ export function Summary({ booking }: { booking: Booking }) {
   return (
     <section className={card} aria-label={t('Booking details', 'Dettagli della prenotazione')}>
       <div className="flex items-start justify-between gap-4 border-b border-slate-200 pb-4">
-        <h2 className="text-xl font-semibold text-blue-900">{service.name}</h2>
-        {service.price != null && <strong className="whitespace-nowrap text-blue-800">{price(service.price)}</strong>}
+        <h2 className="text-xl font-semibold text-slate-900">{service.name}</h2>
+        {service.price != null && <strong className="whitespace-nowrap text-slate-900">{price(service.price)}</strong>}
       </div>
-      <div className="mt-4 space-y-3 text-sm text-slate-700 [&>p]:flex [&>p]:items-center [&>p]:gap-3 [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-[#99452d]">
+      <div className="mt-4 space-y-3 text-sm text-slate-700 [&>p]:flex [&>p]:items-center [&>p]:gap-3 [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-slate-500">
         <p><MapPin aria-hidden />{shopName}</p>
         <p><Scissors aria-hidden />{barberName}</p>
         <p><CalendarDays aria-hidden />{longDate(startTime, timezone)}</p>

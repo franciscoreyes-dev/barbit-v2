@@ -11,15 +11,29 @@ const link = (page:Page,name:string|RegExp) => page.getByRole('link',{name,exact
 async function check(page:Page, name?:string) {
   await page.evaluate(() => document.fonts.ready)
   expect(await page.evaluate(()=>document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-  if (name && process.env.CAPTURE) await page.screenshot({path:'../docs/screenshots/'+name+'.png',fullPage:true,animations:'disabled'})
+  if (name && process.env.CAPTURE) {
+    // Capture mobile staff screens as seen, with navigation anchored at the bottom.
+    const fixedNav = await page.locator('nav.fixed').evaluateAll(nodes => nodes.some(el => getComputedStyle(el).position === 'fixed'))
+    await page.screenshot({path:'../docs/screenshots/'+name+'.png',fullPage:!fixedNav,animations:'disabled'})
+  }
+}
+
+async function chooseService(page:Page) {
+  const next = button(page, /Choose date & time/)
+  await expect(next).toBeDisabled()
+  await page.getByRole('radio', { name: 'Andrea Riva' }).check()
+  await expect(next).toBeDisabled()
+  await page.getByRole('radio', { name: /Classic Cut/ }).check()
+  await check(page)
+  await next.click()
+  await expect(page.locator('#booking-date')).toBeVisible()
 }
 
 async function begin(page:Page) {
   await page.goto('/')
   await button(page,/^Customer/).click()
   await link(page,/Officina Barber/).click()
-  await link(page,/Book with Andrea Riva/).click()
-  await button(page,/Classic Cut/).click()
+  await chooseService(page)
   await page.locator('#booking-date').fill(dateInMilan(4))
   await expect(button(page,'09:00')).toBeVisible()
 }
@@ -65,7 +79,11 @@ for (const width of [360,768,1440]) {
     await button(page,'Yes, cancel').click()
     await expect(row.getByText('Cancelled')).toBeVisible()
     await check(page)
-    await button(page,'IT').click()
+    const language = button(page,'Switch to Italian')
+    await expect(language.locator('svg.lucide-languages')).toBeVisible()
+    await expect(language.getByText('IT')).toBeVisible({ visible: width >= 768 })
+    await language.click()
+    await expect(button(page,'Passa all’inglese')).toBeVisible()
     await expect(page.getByText('I miei appuntamenti')).toBeVisible()
     await check(page)
     await button(page,'Titolare').click()
@@ -99,9 +117,9 @@ test('direct access, search empty state, retry and private reset',async({page})=
   await expect(page.getByText(/No shops found/)).toBeVisible()
   await page.locator('#search-name').fill('Officina')
   await link(page,/Officina Barber/).click()
-  await link(page,/Book with Andrea Riva/).click()
+  await chooseService(page)
   await page.reload()
-  await expect(button(page,/Classic Cut/)).toBeVisible()
+  await expect(page.locator('#booking-date')).toBeVisible()
   const url = new URL(page.url())
   await page.goto(url.pathname+'/confirm')
   await expect(button(page,/Classic Cut/)).toBeVisible()
@@ -114,7 +132,10 @@ test('direct access, search empty state, retry and private reset',async({page})=
   await button(page,'09:00').click()
   await button(page,'Change service').click()
   await button(page,/Signature Fade/).click()
+  await expect(page.locator('#booking-date')).toBeVisible()
   await expect(button(page,/Continue/)).toHaveCount(0)
+  await page.reload()
+  await expect(page.getByText(/Signature Fade/)).toBeVisible()
   await button(page,'Reset demo').click()
   await button(page,'Confirm').click()
   await expect(link(page,/Officina Barber/)).toBeVisible()

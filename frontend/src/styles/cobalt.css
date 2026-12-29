@@ -1,0 +1,99 @@
+:root, .shop-study[data-design=Cobalt] {
+  --accent: #304FFE;
+  --grain: url('./grain.png');
+  --grain-photo: .14;
+  --grain-action: .22;
+  --grain-selection: .055;
+  --ink: #13182b;
+  --paper: #fcfcff;
+  --dot: #dfe2ee;
+  --line: #d3d8e6;
+  --muted: #515c74;
+  --wash: #eef1ff;
+  --type: 'Geist Variable', sans-serif;
+  --display: var(--type);
+  --display-type: 700 clamp(62px,6.2vw,88px)/1.01 var(--type);
+  --heading-type: 640 clamp(24px,2vw,26px)/1.2 var(--type);
+  --service-type: 600 18px/1.3 var(--type);
+  --label-type: 550 16px/1.4 var(--type);
+  --body-type: 400 16px/1.5 var(--type);
+  --detail-type: 400 14px/1.4 var(--type);
+  --caption-type: 450 13px/1.4 var(--type);
+  --action-type: 600 16px/1.4 var(--type);
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --radius: 18px;
+  --radius-small: 12px;
+  --gutter: var(--space-4);
+  --inverse: white;
+  --width: 1160px;
+  --content-width: min(var(--width), 91%);
+  --dot-grid: radial-gradient(circle at 8px 15px, var(--dot) 1px, transparent 1.15px) 0 0/22px 22px;
+}
+
+@media (max-width: 850px) {
+  :root, .shop-study[data-design=Cobalt] { --width: 640px; --display-type: 700 clamp(32px,9vw,54px)/1.04 var(--type) }
+}
+
+@media (max-width: 560px) {
+  :root, .shop-study[data-design=Cobalt] {
+    --gutter: var(--space-3);
+    --service-type: 600 16px/1.3 var(--type);
+    --label-type: 550 15px/1.4 var(--type);
+  }
+}
+
+@media (max-width: 360px) {
+  :root, .shop-study[data-design=Cobalt] { --gutter: var(--space-2) }
+}
+
+@media (width < 768px) {
+  .language-button span { display: none }
+}
+
+/* One static tile. The isolated layer keeps text, icons and focus rings sharp. */
+.grain-photo { position: relative; overflow: hidden }
+.grain-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover }
+
+@media (forced-colors: none) {
+  :is(.cobalt-action, [data-design=Cobalt] .shop-book):not(:disabled)::before,
+  .choice-card :checked ~ .choice-indicator::before {
+    --grain-strength: var(--grain-action);
+    --grain-blend: soft-light;
+  }
+  :is(.cobalt-action, [data-design=Cobalt] .shop-book):not(:disabled),
+  .choice-card :checked ~ .choice-indicator, .choice-card:has(:checked),
+  .selected-day, .pick[aria-pressed=true], .role-switch [aria-pressed=true],
+  .app-frame nav [aria-current=page], [data-design=Cobalt] .studio-gallery, .grain-photo {
+    position: relative;
+    isolation: isolate;
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      z-index: -1;
+      background: var(--grain);
+      opacity: var(--grain-strength, var(--grain-selection));
+      mix-blend-mode: var(--grain-blend, normal);
+    }
+  }
+  [data-design=Cobalt] .studio-gallery::before, .grain-photo::before {
+    --grain-strength: var(--grain-photo);
+    --grain-blend: soft-light;
+  }
+  .grain-photo img { z-index: -2 }
+  .schedule-switch:checked {
+    background-image: linear-gradient(rgb(48 79 254 / .8), rgb(48 79 254 / .8)), var(--grain);
+    background-blend-mode: normal, soft-light;
+  }
+}

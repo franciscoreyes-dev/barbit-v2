@@ -1,5 +1,5 @@
 import { createBrowserRouter, Navigate, Outlet } from 'react-router-dom'
-import { Showroom, DemoFrame } from '@/App'
+import { AppFrame, Showroom, DemoFrame } from '@/App'
 import { isDemo } from '@/lib/demo'
 import { lazy } from 'react'
 import { getStoredUser } from '@/lib/auth'
@@ -40,7 +40,7 @@ function RequireBarber() {
 }
 
 export const router = createBrowserRouter([{
-  element: isDemo ? <DemoFrame /> : <Outlet />,
+  element: isDemo ? <DemoFrame /> : <AppFrame />,
   children: [
   { path: '/', element: isDemo ? <Showroom /> : <HomeView /> },
   { path: '/explore', element: <HomeView /> },

@@ -28,11 +28,11 @@ export default function OtpView() {
   if (receipt) return (
     <Page>
       <div className="space-y-5">
-        <div className="mx-auto grid size-16 place-items-center rounded-full bg-blue-100 text-blue-800"><Check size={32} aria-hidden /></div>
+        <div className="mx-auto grid size-16 place-items-center rounded-full bg-blue-600 text-white"><Check size={32} aria-hidden /></div>
         <h1 className={`${title} text-center`}>{t('Booking confirmed!', 'Prenotazione confermata!')}</h1>
         <Summary booking={receipt} />
         <Link to="/mine" className={`${action} w-full`}>{t('My appointments', 'I miei appuntamenti')}</Link>
-        <Link className="block min-h-11 text-center text-sm font-bold text-blue-800 hover:underline" to={explore}>
+        <Link className="block min-h-11 text-center text-sm font-semibold text-blue-800 hover:underline" to={explore}>
           {t('Find a barber', 'Trova un barbiere')}
         </Link>
       </div>
@@ -103,14 +103,14 @@ function Verify({ draft }: { draft: Draft }) {
         ) : <p className="text-slate-600">{t('We sent a code to', 'Codice inviato al')} {draft.phone}</p>}
         <label className="block text-sm font-semibold">{t('6-digit code', 'Codice a 6 cifre')}
           <Input id="otp" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} required
-            className="mt-2 h-16 rounded-xl text-center text-2xl font-bold tracking-[.3em]" value={code}
+            className="mt-2 h-16 rounded-xl text-center text-2xl font-semibold tracking-[.3em]" value={code}
             disabled={verify.isPending} aria-invalid={verify.isError}
             onChange={event => { verify.reset(); setCode(event.target.value.replace(/\D/g, '')) }} />
         </label>
         {verify.isError && <Failure>{isAxiosError(verify.error) && verify.error.response && verify.error.response.status < 500
           ? t('Incorrect or expired code. Check it or request a new one.', 'Codice errato o scaduto. Controllalo o richiedine uno nuovo.')
           : t('Verification failed. Try again.', 'Verifica non riuscita. Riprova.')}</Failure>}
-        <Button size="lg" className="w-full rounded-xl" disabled={code.length !== 6 || verify.isPending || resend.isPending}>
+        <Button size="lg" className="w-full" disabled={code.length !== 6 || verify.isPending || resend.isPending}>
           {verify.isPending ? t('Verifying…', 'Verifica…') : t('Confirm booking', 'Conferma prenotazione')}
         </Button>
         {resend.isError && <Failure>{t('Could not send another code.', 'Invio del nuovo codice non riuscito.')}</Failure>}
@@ -188,10 +188,10 @@ function VerifiedBooking({ draft, booking }: { draft: Draft; booking: ReturnType
         <h1 className={title}>{t('Review your booking', 'Riepilogo')}</h1>
         <Summary booking={{ ...draft, startTime }} />
         {isError && <Failure>{t('Booking failed. Check your appointments before trying again.', 'Prenotazione non riuscita. Controlla i tuoi appuntamenti prima di riprovare.')}</Failure>}
-        <Button className="w-full rounded-xl" size="lg" disabled={busy} onClick={book}>
+        <Button className="w-full" size="lg" disabled={busy} onClick={book}>
           {busy ? t('Booking…', 'Prenotazione in corso…') : t('Confirm booking', 'Conferma prenotazione')}
         </Button>
-        {!busy && <Link className="block min-h-11 text-center text-sm font-bold text-blue-800" to="/mine">{t('My appointments', 'I miei appuntamenti')}</Link>}
+        {!busy && <Link className="block min-h-11 text-center text-sm font-semibold text-blue-800" to="/mine">{t('My appointments', 'I miei appuntamenti')}</Link>}
       </div>
     </Page>
   )

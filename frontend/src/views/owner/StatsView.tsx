@@ -45,42 +45,31 @@ function Report({ stats, days }: { stats: ShopStats; days: string[] }) {
     <div className="space-y-4 tabular-nums">
       {empty && <p role="status" className={panel}>{t('No appointments in this period. Try a different date or filter.',
         'Nessun appuntamento nel periodo. Prova un’altra data o cambia filtro.')}</p>}
-      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <dl className="surface grid grid-cols-2 gap-y-4 sm:grid-cols-4">
         {counts.map(([label, count]) => (
-          <div className={panel} key={label}>
-            <dt className="text-sm font-semibold text-slate-600">{label}</dt>
-            <dd className="mt-1 text-3xl font-bold text-blue-700">{count}</dd>
+          <div className="pl-4 first:pl-0 even:border-l border-slate-200 max-sm:odd:pl-0 sm:not-first:border-l" key={label}>
+            <dt className="text-sm font-medium text-slate-600">{label}</dt>
+            <dd className="mt-1 text-3xl font-semibold tracking-tight">{count}</dd>
           </div>
         ))}
       </dl>
       <div className="grid gap-4 md:grid-cols-2">
-        <section className="min-w-0 rounded-2xl bg-blue-700 p-5 text-white">
-          <h2 className="text-xl font-semibold">{t('Revenue', 'Incasso')}</h2>
-          <p className="my-1 text-3xl font-bold">{euros(stats.revenue)}</p>
+        <section className="revenue-card min-w-0 rounded-2xl bg-blue-600 p-6 text-white">
+          <h2 className="text-lg font-medium">{t('Revenue', 'Incasso')}</h2>
+          <p className="my-2 text-4xl font-semibold tracking-tight">{euros(stats.revenue)}</p>
           <p className="text-sm">{t('Completed appointments only', 'Solo appuntamenti completati')}</p>
         </section>
         <section className={panel}>
-          <h2 className={sectionTitle}>{t('Expected revenue', 'Incasso previsto')}</h2>
-          <p className="my-1 text-3xl font-bold text-blue-700">{euros(stats.expectedRevenue)}</p>
+          <h2 className="text-lg font-medium">{t('Expected revenue', 'Incasso previsto')}</h2>
+          <p className="my-2 text-4xl font-semibold tracking-tight">{euros(stats.expectedRevenue)}</p>
           <p className="text-sm text-slate-600">{t('Confirmed appointments only', 'Solo appuntamenti confermati')}</p>
           <label className="mt-2 flex min-h-11 cursor-pointer items-center gap-2 text-sm">
             <input type="checkbox" checked={adjust} onChange={e => setAdjust(e.target.checked)} className="size-5 shrink-0 accent-blue-600" />
             {t('Estimate after no-shows', 'Stima al netto delle assenze')} ({rate})
           </label>
-          {adjust && <output className="text-lg font-bold text-[#99452e]">
+          {adjust && <output className="text-lg font-semibold text-blue-700">
             {euros(stats.expectedRevenue * (1 - stats.noShowRate / 100))}
           </output>}
-        </section>
-        <section className={panel}>
-          <h2 className={sectionTitle}>{t('No-show rate', 'Tasso di assenza')}</h2>
-          <p className="my-1 text-2xl font-bold text-[#99452e]">{rate}</p>
-          <p className="text-sm text-slate-600">{t('No-shows divided by completed appointments plus no-shows.',
-            'Assenze divise per la somma di appuntamenti completati e assenze.')}</p>
-        </section>
-        <section className={panel}>
-          <h2 className={sectionTitle}>{t('Bookings per barber', 'Appuntamenti per barbiere')}</h2>
-          <p className="my-1 text-2xl font-bold">{stats.avgBookingsPerBarber.toLocaleString(locale)}</p>
-          <p className="text-sm text-slate-600">{t('Average for this period', 'Media del periodo')}</p>
         </section>
         {!empty && days.length > 1 && <Breakdown title={t('Bookings by day', 'Appuntamenti per giorno')} label={t('Day', 'Giorno')}
           rows={days.map(day => ({ name: dateLabel(day, { weekday: 'short', day: 'numeric' }), count: byDay.get(day) ?? 0 }))} />}
@@ -88,6 +77,17 @@ function Report({ stats, days }: { stats: ShopStats; days: string[] }) {
           rows={stats.busiestHours.map(row => ({ name: String(row.hour).padStart(2, '0') + ':00', count: row.count }))} />
         <Breakdown title={t('Services', 'Servizi')} label={t('Service', 'Servizio')} rows={stats.serviceBreakdown} />
         <Breakdown title={t('Barbers', 'Barbieri')} label={t('Barber', 'Barbiere')} rows={stats.barberBreakdown} />
+        <section className={panel}>
+          <h2 className="text-lg font-medium">{t('No-show rate', 'Tasso di assenza')}</h2>
+          <p className="my-2 text-3xl font-semibold tracking-tight">{rate}</p>
+          <p className="text-sm text-slate-600">{t('No-shows divided by completed appointments plus no-shows.',
+            'Assenze divise per la somma di appuntamenti completati e assenze.')}</p>
+        </section>
+        <section className={panel}>
+          <h2 className="text-lg font-medium">{t('Bookings per barber', 'Appuntamenti per barbiere')}</h2>
+          <p className="my-2 text-3xl font-semibold tracking-tight">{stats.avgBookingsPerBarber.toLocaleString(locale)}</p>
+          <p className="text-sm text-slate-600">{t('Average for this period', 'Media del periodo')}</p>
+        </section>
       </div>
     </div>
   )
@@ -120,7 +120,7 @@ function Breakdown({ title, label, rows }: {
               <td>
                 <div className="flex items-center justify-end gap-2">
                   <div aria-hidden className="h-2 flex-1 rounded-full bg-slate-100">
-                    <div className="h-full rounded-full bg-blue-500" style={{ width: `${100 * row.count / max}%` }} />
+                    <div className="animate-grow-right h-full rounded-full bg-blue-600" style={{ width: `${100 * row.count / max}%` }} />
                   </div>
                   {row.count}
                 </div>

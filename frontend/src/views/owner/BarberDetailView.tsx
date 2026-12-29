@@ -18,8 +18,8 @@ export default function BarberDetailView() {
   const barber = barbers.data?.find(b => b.id === id)
 
   return (
-    <div className="mx-auto max-w-5xl">
-      <Link to="/owner/barbers" className="mb-3 inline-flex min-h-11 items-center gap-2 text-sm font-bold text-blue-700">
+    <div>
+      <Link to="/owner/barbers" className="mb-3 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-blue-700">
         <ArrowLeft size={16} aria-hidden />{t('Back to barbers', 'Torna ai barbieri')}
       </Link>
       {barbers.isLoading ? <Loading /> : !barber ? (
@@ -47,7 +47,7 @@ function Profile({ barber }: { barber: ApiBarber }) {
     <section className={panel}>
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <h2 className={sectionTitle}>{t('Profile', 'Profilo')}</h2>
-        <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
+        <span className="rounded-xl bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
           {barber.is_active ? t('Active', 'Attivo') : t('Inactive', 'Inattivo')}
         </span>
       </div>

@@ -1,0 +1,218 @@
+/* Refinements to the original Studio surface, sharing its form and gallery. */
+.shop-study:is([data-design=Dotted],[data-design=Cobalt]) {
+  --dot-grid: radial-gradient(circle at 8px 15px, var(--dot, #e0e1df) 1px, transparent 1.15px) 0 0/22px 22px;
+}
+.shop-study[data-design=Dotted] {
+  --paper: #fdfdfb;
+  --width: 1160px;
+  background:
+    linear-gradient(var(--paper), transparent 175px),
+    var(--dot-grid),
+    var(--paper);
+}
+[data-design=Dotted] .studio-layout {
+  padding: 15px; gap: 5%; margin-top: clamp(26px,3vw,54px); border: 1px solid #dfe5df;
+  border-radius: 36px; background: white; box-shadow: 0 18px 56px #1530240a,0 4px 12px #15302405;
+}
+[data-design=Dotted] .studio-layout section { padding: 24px 6% 24px 0 }
+[data-design=Dotted] .studio-gallery { flex-direction: column; align-items: start; justify-content: flex-end; gap: 35px; border-radius: 23px }
+[data-design=Dotted] .studio-gallery h1 { font-size: clamp(58px,6.1vw,88px) }
+[data-design=Dotted] .studio-gallery::after { background: linear-gradient(transparent 20%, #07130d80 52%, #07130de0) }
+.studio-thumbs { display: flex; gap: 12px }
+.studio-thumbs button { border-radius: 10px; height: 50px; width: 65px; background: #15241d }
+.studio-thumbs img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; opacity: .7 }
+.studio-thumbs :is([aria-pressed=true], button:hover) img { opacity: 1 }
+.studio-thumbs button[aria-pressed=true] { box-shadow: 0 0 0 2px #28312e,0 0 0 4px white }
+[data-design=Dotted] .shop-book { border-radius: 50px }
+[data-design=Dotted] .shop-tool { border-radius: 9px; background: var(--paper); width: 36px; height: 36px; border: 1px solid #e4e9e5 }
+[data-design=Dotted] .shop-menu button { min-height: 64px }
+[data-design=Dotted] .shop-team { margin-bottom: 30px }
+
+/* Glass. Let the gallery photograph fill the entire shop behind the frosted form. */
+.shop-study[data-design=Glass] {
+  --paper: #252421; --ink: #fffdfa; --accent: #fff2d6; --inverse: #292119; --muted: #eee8df;
+  --wash: #ffffff21; --line: #ffffff45; --width: 1170px;
+  isolation: isolate; position: relative;
+}
+[data-design=Glass] .studio-gallery { position: static; isolation: auto; overflow: visible; padding: 0 0 30px; align-self: end; flex-direction: column; align-items: start; gap: 30px }
+[data-design=Glass] .studio-gallery::after { background: linear-gradient(180deg, #130e09c7, #130e091c 27%, #120f0b20 43%, #100e09d9 95%),linear-gradient(90deg, #110b045c, transparent 70%) }
+[data-design=Glass] .studio-layout { grid-template-columns: .85fr 1fr; gap: 4%; padding: 0; margin-top: clamp(28px,3.6vw,66px) }
+[data-design=Glass] .studio-gallery h1 { font-size: clamp(60px,7.3vw,106px); font-weight: 385; text-shadow: 0 3px 22px #0004 }
+[data-design=Glass] .studio-controls { position: static; background: #ffffff1f; border-color: var(--line); backdrop-filter: blur(20px) }
+[data-design=Glass] .studio-layout section {
+  border-radius: 32px; border: 1px solid #ffffff59; padding: 36px 38px;
+  background: linear-gradient(125deg,#ffffff22,transparent 58%), #231c18a6;
+  backdrop-filter: blur(26px) saturate(1.3); box-shadow: inset 0 1px 0 #ffffff35,0 20px 70px #10090036;
+}
+[data-design=Glass] .shop-team { margin-bottom: 26px }
+[data-design=Glass] .shop-team button { background: #0002 }
+[data-design=Glass] .shop-team button[aria-pressed=true], [data-design=Glass] .shop-menu button[aria-pressed=true] { background: #ffe8bc24; color: var(--accent) }
+[data-design=Glass] .shop-menu button { min-height: 59px }
+[data-design=Glass] .shop-book { border-radius: 60px }
+[data-design=Glass] .shop-book:hover { background: white; filter: none }
+@supports not (backdrop-filter: blur(1px)) {
+  [data-design=Glass] .studio-layout section { background: #231c18ed }
+}
+
+/* Arch */
+.shop-study[data-design=Arch] {
+  --paper: #fbf6ed; --ink: #391e24; --accent: #722737; --muted: #795b54; --wash: #f2e7db;
+  --line: #d9cbbb; --width: 1100px;
+}
+[data-design=Arch] .studio-layout { grid-template-columns: .88fr 1fr; gap: 9%; margin-top: clamp(42px,4vw,70px); padding: 0 1% }
+[data-design=Arch] .studio-gallery {
+  border-radius: 400px 400px 10px 10px; outline: 1px solid #a87a55; outline-offset: 7px;
+  flex-direction: column; justify-content: flex-end; align-items: center; text-align: center;
+  padding: 170px 6% 6%; gap: 22px;
+}
+[data-design=Arch] .studio-gallery::after { background: linear-gradient(transparent 12%,#26181450 32%,#260c15e6 92%) }
+[data-design=Arch] .studio-photo { filter: sepia(.35) saturate(.72) }
+[data-design=Arch] .studio-gallery h1 { font-size: clamp(60px,5.6vw,82px); font-weight: 380; letter-spacing: -.065em }
+[data-design=Arch] .shop-location { margin-inline: auto }
+[data-design=Arch] .studio-controls { position: static; border: none; background: transparent; gap: 9px; backdrop-filter: none }
+.arch-emblem { display: flex; align-items: center; gap: 12px; color: #ffe0ad }
+.arch-emblem::before,.arch-emblem::after { content: ''; width: 44px; height: 1px; background: currentColor }
+[data-design=Arch] .shop-team button { border-radius: 6px; background: transparent }
+[data-design=Arch] .shop-team button[aria-pressed=true] { background: var(--accent); color: white }
+[data-design=Arch] .studio-layout .shop-menu button { border: none; padding: 0 8px; gap: 13px; border-radius: 6px }
+[data-design=Arch] .shop-menu button[aria-pressed=true] { background: var(--wash) }
+[data-design=Arch] .shop-service-name { display: flex; align-items: baseline; gap: 14px }
+[data-design=Arch] .shop-service-name::after { content: ''; flex: 1; border-bottom: 2px dotted #bfa78f }
+[data-design=Arch] .shop-price { font: 520 20px var(--display) }
+[data-design=Arch] .shop-book { border-radius: 6px }
+[data-design=Arch] .studio-layout h2 { color: var(--accent); font-weight: 450; font-size: clamp(27px,2.5vw,36px) }
+
+/* Panorama */
+.shop-study[data-design=Panorama] { --width: 1130px; --paper: #fcfdfc; --accent: #165741; --wash: #e6f3eb }
+[data-design=Panorama] .studio-layout { grid-template-columns: 1fr 1.75fr; gap: 28px 6%; padding: 0; margin-top: 28px }
+[data-design=Panorama] .studio-gallery { grid-column: 1/-1; min-height: 222px; padding: 38px; border-radius: 20px }
+[data-design=Panorama] .studio-photo { object-position: center 63% }
+[data-design=Panorama] .studio-gallery::after { background: linear-gradient(80deg, #071610e8, #07161078 55%, #07161011) }
+[data-design=Panorama] .studio-gallery h1 { font-size: clamp(58px,5.3vw,82px) }
+[data-design=Panorama] .studio-controls { top: auto; bottom: 30px; right: 30px }
+[data-design=Panorama] .studio-layout section { padding: 0 }
+[data-design=Panorama] .shop-team { grid-template-columns: 1fr; margin: 0 }
+[data-design=Panorama] .shop-team button { padding: 16px; border-radius: 16px }
+[data-design=Panorama] .shop-portrait { width: 62px }
+[data-design=Panorama] .shop-menu { gap: 4px }
+[data-design=Panorama] .shop-menu button { min-height: 59px; padding-left: 7px }
+[data-design=Panorama] .shop-menu img { width: 60px; height: 43px; border-radius: 9px; object-fit: cover }
+[data-design=Panorama] aside { grid-column: 1/-1; display: flex; align-items: center; justify-content: space-between; gap: 20px; border-top: 1px solid var(--line); padding-top: 20px }
+[data-design=Panorama] aside div { display: flex; align-items: baseline; gap: 20px; font-size: 18px }
+[data-design=Panorama] aside .shop-book { margin: 0; width: auto; padding-inline: 38px }
+[data-design=Panorama] aside strong { display: none }
+
+@media (min-width:851px) and (max-width:1070px) {
+  .shop-study:is([data-design=Dotted],[data-design=Glass],[data-design=Arch]) .studio-layout { grid-template-columns: .75fr 1fr; gap: 5% }
+  [data-design=Dotted] .studio-layout section { padding-right: 3% }
+  [data-design=Glass] .studio-layout section { padding: 26px 20px }
+}
+@media (max-width:850px) {
+  .shop-study:is([data-design=Dotted],[data-design=Glass],[data-design=Arch],[data-design=Panorama]) .studio-layout {
+    grid-template-columns: minmax(0,1fr); gap: 24px; margin-top: 20px;
+  }
+  [data-design=Dotted] .studio-layout { padding: 10px; border-radius: 25px }
+  [data-design=Dotted] .studio-layout section { padding: 0 12px 12px }
+  [data-design=Dotted] .studio-gallery { gap: 18px; border-radius: 17px; padding: 24px }
+  [data-design=Dotted] .studio-gallery h1, [data-design=Glass] .studio-gallery h1,
+  [data-design=Arch] .studio-gallery h1, [data-design=Panorama] .studio-gallery h1 { font-size: clamp(32px,9vw,54px) }
+  [data-design=Glass] .studio-gallery { min-height: 200px; justify-content: flex-end; gap: 15px; padding: 0 }
+  [data-design=Glass] .studio-photo { height: 75%; mask-image: linear-gradient(black 55%,transparent 100%) }
+  [data-design=Glass] .studio-gallery::after { background: linear-gradient(#1b130ab3, #17100891 26%,transparent 65%) }
+  [data-design=Glass] .studio-layout section { padding: 25px }
+  [data-design=Arch] .studio-gallery { border-radius: 50% 50% 8px 8px / 47% 47% 8px 8px; padding: 60px 10px 12px; gap: 10px; outline-offset: 4px }
+  [data-design=Arch] .studio-layout { padding-inline: 5px }
+  [data-design=Panorama] .studio-gallery { padding: 28px }
+  [data-design=Panorama] .studio-controls { top: 16px; right: 16px; bottom: auto }
+  [data-design=Panorama] .shop-team { grid-template-columns: repeat(auto-fit,minmax(min(175px,100%),1fr)) }
+  [data-design=Panorama] .shop-portrait { width: 45px }
+  [data-design=Panorama] aside div { gap: 12px; font-size: 15px }
+  [data-design=Panorama] aside .shop-book { padding-inline: 22px }
+}
+@media (max-width:560px) {
+  .studio-gallery .shop-name { text-shadow: 0 1px 5px #0009 }
+  [data-design=Dotted] .studio-gallery::after { background: linear-gradient(150deg,#07130da1, #07130d70 54%, #07130da1) }
+  .shop-study:is([data-design=Dotted],[data-design=Glass],[data-design=Arch],[data-design=Panorama]) .studio-layout { gap: 20px }
+  [data-design=Dotted] .studio-layout { width: 94%; margin-top: 12px; padding: 7px }
+  [data-design=Dotted] .studio-gallery { padding: 18px; min-height: 186px; gap: 15px }
+  [data-design=Dotted] .studio-gallery h1 { font-size: clamp(28px,8.5vw,44px) }
+  [data-design=Dotted] .studio-layout section { padding: 0 6px 6px }
+  .studio-thumbs button { height: 37px; width: 48px; border-radius: 7px }
+  .studio-thumbs button[aria-pressed=true] { box-shadow: 0 0 0 1px #28312e,0 0 0 3px white }
+  [data-design=Dotted] .shop-tool { width: 26px; height: 30px }
+  [data-design=Dotted] .shop-menu button { min-height: 52px }
+  [data-design=Dotted] .shop-team, [data-design=Glass] .shop-team { margin-bottom: 20px }
+  [data-design=Glass] .studio-gallery { min-height: 157px; gap: 10px }
+  [data-design=Glass] .studio-layout section { padding: 18px 13px 14px; border-radius: 22px }
+  [data-design=Glass] .shop-menu button { min-height: 54px }
+  [data-design=Arch] .studio-layout h2 { font-size: 25px }
+  [data-design=Arch] .shop-menu .shop-price { font-size: 17px }
+  [data-design=Arch] .studio-layout .shop-menu button { gap: 8px }
+  [data-design=Arch] .arch-emblem svg { width: 22px }
+  [data-design=Arch] .shop-service-name { gap: 6px }
+  [data-design=Panorama] .studio-gallery { padding: 22px 18px; min-height: 155px }
+  [data-design=Panorama] .shop-team { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  [data-design=Panorama] .shop-team button { padding: 9px 7px }
+  [data-design=Panorama] .shop-portrait { width: 34px }
+  [data-design=Panorama] .shop-menu img { width: 46px; height: 39px }
+  [data-design=Panorama] aside { display: grid; grid-template-columns: 1fr; gap: 14px; padding-top: 0; border-top: 0 }
+}
+@media (max-width:390px) {
+  [data-design=Glass] .shop-team button[aria-pressed=true] { color: var(--inverse); background: var(--accent) }
+  [data-design=Dotted] .shop-menu button, [data-design=Glass] .shop-menu button, [data-design=Panorama] .shop-menu button { padding-inline: 5px }
+}
+@media (max-width:355px) {
+  [data-design=Glass] .shop-team button, [data-design=Dotted] .shop-team button { gap: 5px; padding-inline: 5px; font-size: 12px }
+  [data-design=Glass] .shop-portrait, [data-design=Dotted] .shop-portrait { width: 29px }
+  [data-design=Glass] .shop-tool, [data-design=Dotted] .shop-tool { display: none }
+  [data-design=Panorama] .shop-menu img { width: 34px; height: 34px }
+}
+
+.shop-study[data-design=Cobalt] {
+  display: grid;
+  grid-template: auto 1fr / minmax(0, 1fr);
+  isolation: isolate;
+  padding-bottom: 0;
+  font: var(--body-type);
+  font-variant-numeric: tabular-nums;
+}
+/* The pattern shares the content row, so its fade follows the actual menu height. */
+.shop-study[data-design=Cobalt]::before {
+  content: '';
+  grid-area: 2 / 1;
+  z-index: -1;
+  background: var(--dot-grid);
+  mask-image: linear-gradient(transparent, black min(175px, 30%), black max(100% - 175px, 70%), transparent);
+}
+[data-design=Cobalt] :is(.studio-layout, .shop-empty) {
+  grid-area: 2 / 1;
+  align-self: start;
+  width: var(--content-width);
+  margin-bottom: var(--space-12);
+}
+.shop-study[data-design=Cobalt] .shop-toolbar {
+  width: 100%;
+  padding-inline: calc((100% - var(--content-width)) / 2);
+  font-family: var(--type);
+  font-weight: 550;
+}
+[data-design=Cobalt] .shop-brand {
+  font-family: var(--display);
+  color: var(--accent);
+  font-weight: 700;
+  letter-spacing: -.045em;
+}
+[data-design=Cobalt] .shop-toolbar:not(:has(nav)) { display: flex; justify-content: space-between }
+[data-design=Cobalt] .shop-toolbar > button:last-of-type:not(.shop-back) {
+  min-width: 44px;
+  height: 44px;
+  background-color: white;
+}
+[data-design=Cobalt] .shop-toolbar > button:last-of-type:not(.shop-back):hover { background-color: var(--wash) }
+[data-design=Cobalt] .shop-toolbar button { border-radius: var(--radius-small); height: 40px; gap: var(--space-2) }
+[data-design=Cobalt] .shop-toolbar nav button[aria-pressed=true] { background: var(--wash); color: var(--accent) }
+[data-design=Cobalt] .shop-toolbar nav b { font-weight: 550 }
+[data-design=Cobalt] .shop-review { background: white; border-radius: var(--radius); padding: var(--space-8); font: var(--body-type) }
+[data-design=Cobalt] .shop-review div { padding: var(--space-4) 0 }
+[data-design=Cobalt] .shop-review p { font: var(--detail-type); color: var(--muted) }
+[data-design=Cobalt] .shop-review button { height: 48px; border-radius: var(--radius); font: var(--action-type) }

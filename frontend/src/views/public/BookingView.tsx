@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useMutation } from '@tanstack/react-query'
-import { ArrowLeft, ChevronRight, MessageSquareText, Scissors } from 'lucide-react'
+import { ArrowLeft, MessageSquareText } from 'lucide-react'
 import { useShopBySlug } from '@/hooks/useShops'
 import { useBarberServices } from '@/hooks/useServices'
 import { Button } from '@/components/ui/button'
@@ -12,6 +12,7 @@ import { shopDay, t } from '@/lib/i18n'
 import type { ApiBarber, ApiShop } from '@/types'
 import { bookingUrl, calendarDay, contactNumber, price, type Booking, type Draft } from './customer'
 import { accent, BackLink, card, Failure, Loading, Page, Summary, title } from './CustomerUi'
+import { ToolIcon } from '@/components/icons/ToolIcon'
 import TimePicker from './TimePicker'
 
 export default function BookingView() {
@@ -39,9 +40,10 @@ export default function BookingView() {
 }
 
 function BookingForm({ shop, barber, draft }: { shop: ApiShop; barber: ApiBarber; draft?: Draft }) {
+  const [params, setParams] = useSearchParams()
   const { timezone } = shop
   const today = shopDay(timezone)
-  const [serviceId, setServiceId] = useState(draft?.service.id ?? '')
+  const serviceId = params.get('service') ?? draft?.service.id
   const [day, setDay] = useState(() => draft ? shopDay(timezone, new Date(draft.startTime)) : calendarDay(today, isDemo ? 1 : 0))
   const [slot, setSlot] = useState('')
   const services = useBarberServices(barber.id)
@@ -50,6 +52,13 @@ function BookingForm({ shop, barber, draft }: { shop: ApiShop; barber: ApiBarber
   const step = !service ? 1 : !slot ? 2 : 3
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => { heading.current?.focus() }, [step])
+
+  function setServiceId(id: string) {
+    const next = new URLSearchParams(params)
+    if (id || draft) next.set('service', id)
+    else next.delete('service')
+    setParams(next, { replace: true, state: draft ? { draft } : null })
+  }
 
   function goBack() {
     setSlot('')
@@ -76,19 +85,18 @@ function BookingForm({ shop, barber, draft }: { shop: ApiShop; barber: ApiBarber
         <div className="space-y-3">
           {active?.map(item => (
             <button key={item.id} onClick={() => { setSlot(''); setServiceId(item.id) }}
-              className="flex w-full items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm transition-colors hover:border-blue-600 sm:p-5">
-              <Scissors size={21} className="shrink-0 text-[#99452d]" aria-hidden />
-              <span className="flex-1 font-bold">{item.name}
+              className="flex w-full items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-left transition-colors hover:border-blue-600 hover:bg-blue-50 sm:p-5">
+              <span className="text-slate-500"><ToolIcon name={item.name} /></span>
+              <span className="flex-1 text-lg font-semibold">{item.name}
                 <span className="mt-1 block text-sm font-normal text-slate-600">{item.duration_minutes} {t('minutes', 'minuti')}</span>
               </span>
-              {item.price != null && <strong className="whitespace-nowrap text-blue-800">{price(item.price)}</strong>}
-              <ChevronRight className="shrink-0 text-slate-500" size={18} aria-hidden />
+              {item.price != null && <strong className="whitespace-nowrap text-slate-900">{price(item.price)}</strong>}
             </button>
           ))}
         </div>
       ) : !slot ? (
         <>
-          <p className="mb-5 text-slate-600">{service.name} · {service.duration_minutes} {t('min', 'min')}</p>
+          <p className="mb-5 text-slate-600">{service.name} · {service.duration_minutes} min{service.price != null && ` · ${price(service.price)}`}</p>
           <TimePicker key={service.id} booking={{ barberId: barber.id, service, timezone }} day={day} onDay={setDay} onContinue={setSlot} />
         </>
       ) : (
@@ -146,7 +154,7 @@ function Review({ booking, draft }: { booking: Booking; draft?: Draft }) {
         </div>
       )}
       {send.isError && <Failure>{t('Could not send the code. Try again.', 'Invio del codice non riuscito. Riprova.')}</Failure>}
-      <Button size="lg" className="w-full rounded-xl" disabled={send.isPending || send.isSuccess}>
+      <Button size="lg" className="w-full" disabled={send.isPending || send.isSuccess}>
         {send.isPending ? t('Sending…', 'Invio…') : demo ? t('Send demo code', 'Invia codice demo') : t('Send code by SMS', 'Ricevi codice via SMS')}
       </Button>
     </form>

@@ -62,10 +62,10 @@ export default function SettingsView() {
   const taken = isAxiosError(update.error) && update.error.response?.data?.code === 'SLUG_TAKEN'
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div>
       <PageTitle title={t('Shop settings', 'Impostazioni negozio')} detail={shop.name} />
       <form className={panel} noValidate onChange={() => update.reset()} onSubmit={handleSubmit(save)}>
-        <fieldset disabled={update.isPending} className="grid min-w-0 gap-4 sm:grid-cols-2">
+        <fieldset disabled={update.isPending} className="grid min-w-0 gap-5 sm:grid-cols-2">
           {fields.map(({ id, label, type }) => (
             <div key={id} className={field}>
               <label htmlFor={id}>{label}</label>

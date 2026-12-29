@@ -2,7 +2,7 @@
 
 Book a haircut as a customer. Switch to the barber to see it on the calendar, then open the owner's view to see how that appointment affects the shop. The three roles use one Fastify API and one private, disposable PostgreSQL workspace per visitor.
 
-![Barbit demo role picker with a drawing of Officina Barber](docs/screenshots/roles-1440.png)
+![Barbit demo role picker](docs/screenshots/roles-1440.png)
 
 ## Run the demo
 
@@ -26,7 +26,7 @@ The web container proxies `/api`. The API applies packaged migrations before lis
 
 ## A 90-second tour
 
-1. **Customer** → Officina Barber → Book with Andrea Riva → Classic Cut. Pick a date two or more days ahead and an available time. Choose **Continue**, **Send demo code**, **Use code**, then **Confirm booking**.
+1. **Customer** → Officina Barber → Andrea Riva → Classic Cut → **Choose date & time**. Pick a date two or more days ahead and an available time. Choose **Continue**, **Send demo code**, **Use code**, then **Confirm booking**.
 2. **Barber** opens on that date. Find Matteo Villa at the same time. To try recording an outcome, select yesterday and complete the 16:00 appointment. The Services and Schedule tabs edit the real catalog and shifts.
 3. **Owner** opens the shared calendar. Filter to Andrea, then open **Stats**. Select yesterday in Day view to see the completed service. Under **Barbers**, invite `alex@example.test` and open the envelope inbox to try the invitation.
 4. Switch to **Customer** → **My appointments** to cancel. The circular arrow in the header resets only this visitor. Use **IT** or **EN** to change languages.

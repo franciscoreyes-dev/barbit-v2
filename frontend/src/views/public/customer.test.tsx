@@ -75,15 +75,32 @@ describe('customer journey', () => {
     expect(html).toContain('role="search"')
   })
 
-  it('places the session barber first and links to a standalone booking URL', () => {
+  it('places the session barber first without choosing for the customer', () => {
     const html = render(<ShopView />, '/shop/:slug', '/shop/officina')
-    expect(html).toContain(bookingUrl('first', shop.slug))
+    expect(html).toContain('Classic Cut')
+    expect(html.match(/type="radio"/g)).toHaveLength(3)
+    expect(html).not.toContain('checked=')
+    expect(html).toContain('class="shop-book" disabled=""')
+    expect(html).not.toContain('Compare designs')
     expect(html.indexOf('Marco')).toBeLessThan(html.indexOf('Luca'))
   })
 
   it('loads active services even when opened without navigation state', () => {
     const html = render(<BookingView />, '/book/:barberId', '/book/first')
     expect(html).toContain('Classic Cut')
+    expect(html).not.toContain('Archived')
+  })
+
+  it('carries a selected shop service into the time picker', () => {
+    const html = render(<BookingView />, '/book/:barberId', '/book/first?shop=officina&service=cut')
+    expect(html).toContain('Choose a date and time')
+    expect(html).toContain('Classic Cut')
+  })
+
+  it('falls back to service selection when a selected offer is no longer active', () => {
+    const html = render(<BookingView />, '/book/:barberId', '/book/first?shop=officina&service=old')
+    expect(html).toContain('Choose a service')
+    expect(html).toContain('/shop/officina')
     expect(html).not.toContain('Archived')
   })
 
@@ -128,6 +145,7 @@ describe('customer journey', () => {
   it('keeps the service but excludes the conflicting time from cached availability', () => {
     const html = render(<TimePicker booking={draft} day="2099-03-02" taken="2099-03-02T00:15:00+01:00" onDay={vi.fn()} onContinue={vi.fn()} />, '/', '/')
     expect(html).toContain('10:00')
+    expect(html).toMatch(/aria-pressed="true"[^>]+2 March 2099/)
     expect(html).not.toContain('00:15')
   })
 

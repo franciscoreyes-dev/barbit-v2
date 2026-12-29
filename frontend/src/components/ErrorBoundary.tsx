@@ -15,8 +15,8 @@ export class ErrorBoundary extends Component<Props, State> {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-[200px] flex flex-col items-center justify-center p-6 text-center" role="alert">
-          <p className="text-slate-900 font-semibold mb-2">{t('Something went wrong', 'Qualcosa è andato storto')}</p>
+        <div className="surface mx-auto mt-12 w-[91%] max-w-lg flex flex-col items-center justify-center p-6 text-center" role="alert">
+          <p className="section-title mb-2">{t('Something went wrong', 'Qualcosa è andato storto')}</p>
           <p className="text-slate-500 text-sm mb-4">
             {t('Please reload this view.', 'Ricarica la pagina.')}
           </p>

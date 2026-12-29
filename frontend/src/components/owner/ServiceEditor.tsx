@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { isAxiosError } from 'axios'
+import { ToolIcon } from '@/components/icons/ToolIcon'
 import { Pencil, Plus, PowerOff, RotateCcw, Save, Trash2 } from 'lucide-react'
 import { useAddService, useBarberServices, useDeleteService, useHardDeleteService, useReactivateService, useUpdateService } from '@/hooks/useServices'
 import { euros, Failure, field, Loading, panel, Retry, Saved, sectionTitle } from '@/components/layout/StaffUI'
@@ -51,16 +52,17 @@ export function ServiceEditor({ barberId }: { barberId: string }) {
                   )
                   return (
                     <div key={id} className="flex flex-wrap items-center justify-between gap-2 py-3 last:pb-0">
-                      <div className="min-w-0">
-                        <p className="font-bold">{name}</p>
+                      <span className="mr-2 text-slate-500"><ToolIcon name={name} /></span>
+                      <div className="min-w-32 flex-1">
+                        <p className="text-lg font-semibold tracking-tight">{name}</p>
                         <p className="text-sm text-slate-600">{duration_minutes} min{price != null && ` · ${euros(price)}`}</p>
                       </div>
-                      <div className="flex items-center">
+                      <div className="ml-auto flex items-center">
                         <Button variant="ghost" className="size-11 p-0" disabled={busy || !!editing}
                           aria-label={`${t('Edit', 'Modifica')} ${name}`} onClick={() => { resetActions(); setEditing(service) }}>
                           <Pencil size={16} aria-hidden />
                         </Button>
-                        <Button variant="ghost" className="min-h-11 gap-1 px-2 text-xs" disabled={busy || !!editing}
+                        <Button variant="ghost" className="min-h-11 gap-1 px-2 text-sm" disabled={busy || !!editing}
                           aria-label={`${toggleLabel} ${name}`} onClick={() => {
                             resetActions()
                             if (active) setConfirm({ service, permanent: false })
@@ -68,7 +70,7 @@ export function ServiceEditor({ barberId }: { barberId: string }) {
                           }}>
                           {active ? <PowerOff size={16} aria-hidden /> : <RotateCcw size={16} aria-hidden />}{toggleLabel}
                         </Button>
-                        <Button variant="ghost" className="size-11 p-0 text-[#99452e]" disabled={busy || !!editing}
+                        <Button variant="ghost" className="size-11 p-0 text-red-700" disabled={busy || !!editing}
                           aria-label={`${t('Delete permanently', 'Elimina definitivamente')} ${name}`}
                           onClick={() => { resetActions(); setConfirm({ service, permanent: true }) }}>
                           <Trash2 size={16} aria-hidden />

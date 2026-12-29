@@ -1,0 +1,309 @@
+/* These variables belong to the shop surface only, including its native dialog. */
+.shop-study {
+  --paper: #f7f8f5;
+  --ink: #132d28;
+  --muted: #566a63;
+  --accent: #185346;
+  --inverse: #fff;
+  --line: #d7dfd9;
+  --wash: #e6efe9;
+  --type: 'Manrope Variable', sans-serif;
+  --display: 'Fraunces Variable', Georgia, serif;
+  --width: 1190px;
+  min-height: 100svh;
+  color: var(--ink);
+  background: var(--paper);
+  font: 500 16px/1.45 var(--type);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  -webkit-font-smoothing: antialiased;
+  padding-bottom: 48px;
+}
+.shop-study :is(h1,h2,h3) { font-family: var(--display); line-height: 1.08; letter-spacing: -.04em; font-weight: 540 }
+.shop-study h1 { font-size: clamp(46px,6.6vw,94px) }
+.shop-study h2 { font-size: clamp(25px,2.2vw,34px) }
+.shop-study button { cursor: pointer; transition: background .16s, color .16s, border-color .16s }
+.shop-study :focus-visible { outline: 3px solid #ec8c2c; outline-offset: 3px }
+.shop-study svg { flex: none }
+.shop-study [aria-pressed=true] .shop-tick { visibility: visible }
+.shop-tick { visibility: hidden; margin-left: auto }
+.shop-study > header, .studio-layout, .ticket-layout, .club-columns, .bottega-layout, .lookbook-layout, .shop-empty {
+  width: min(var(--width),91%); margin-inline: auto;
+}
+.shop-toolbar, .shop-toolbar nav, .shop-toolbar button, .shop-brand, .shop-book, .shop-location,
+.shop-team button, .shop-menu button, .shop-portrait, .shop-radio, .shop-tool {
+  display: flex; align-items: center;
+}
+.shop-toolbar {
+  min-height: 82px; display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px;
+  border-bottom: 1px solid var(--line); font: 700 14px/1.2 'Manrope Variable',sans-serif;
+}
+.shop-brand { font: 690 30px/1 'Fraunces Variable',serif; letter-spacing: -.065em; gap: 10px }
+.shop-brand i {
+  width: 15px; height: 28px; border-block: 3px solid; outline: 1.5px solid; outline-offset: 1px;
+  border-radius: 4px; background: repeating-linear-gradient(-34deg, currentColor 0 4px, transparent 4px 8px);
+}
+.shop-toolbar nav { gap: 3px }
+.shop-toolbar button { justify-content: center; gap: 7px; padding: 0 15px; height: 39px; border-radius: 50px; transition: none }
+.shop-toolbar button:hover { background: var(--wash) }
+.shop-toolbar button[aria-pressed=true], .shop-book { background: var(--accent); color: var(--inverse) }
+.shop-toolbar nav span { display: none }
+.shop-toolbar > button:last-of-type:not(.shop-back) { justify-self: end; border: 1px solid var(--line); padding: 0 13px }
+.shop-review { margin: auto; background: var(--paper); color: var(--ink); width: min(390px,90%); padding: 28px; border-radius: 16px; font: 500 16px/1.5 var(--type) }
+.shop-review::backdrop { background: #0008 }
+.shop-review div { display: flex; gap: 12px; align-items: center; padding: 18px 0; border-bottom: 1px solid var(--line) }
+.shop-review p { padding: 20px 0 }
+.shop-review button { background: var(--accent); color: var(--inverse); width: 100%; font-weight: 700 }
+.shop-toolbar .shop-back { justify-self: start; padding: 0 6px }
+.shop-location { width: fit-content; gap: 7px; font: 600 15px/1.4 var(--type); margin-top: 15px; text-underline-offset: 4px }
+.shop-location:hover { text-decoration: underline }
+.shop-team { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(188px,100%),1fr)); gap: 12px }
+.shop-team button { gap: 12px; border: 1px solid var(--line); border-radius: 16px; padding: 13px; font-weight: 750; text-align: left }
+.shop-team button[aria-pressed=true] { border-color: var(--accent); box-shadow: inset 0 0 0 .5px var(--accent); background: var(--wash) }
+.shop-team button:hover { border-color: var(--accent) }
+.shop-portrait {
+  flex: none; width: 50px; aspect-ratio: 1; border-radius: 50%; object-fit: cover; color: var(--inverse);
+  background: var(--accent); justify-content: center; font: 650 22px/1 var(--type);
+}
+.shop-menu button { gap: 16px; width: 100%; text-align: left; min-height: 68px; border-bottom: 1px solid var(--line) }
+.shop-menu button:hover { background: var(--wash) }
+.shop-service-name { flex: 1; font-weight: 720; letter-spacing: -.02em }
+.shop-price { font-weight: 760; min-width: 46px; text-align: right }
+.shop-duration { color: var(--muted); font-size: .86em; white-space: nowrap }
+.shop-radio { border: 1.5px solid var(--muted); border-radius: 50%; width: 21px; height: 21px; justify-content: center }
+.shop-radio svg { opacity: 0 }
+[aria-pressed=true] > .shop-radio { background: var(--accent); color: var(--inverse); border-color: var(--accent) }
+[aria-pressed=true] > .shop-radio svg { opacity: 1 }
+.shop-tool { justify-content: center; width: 34px; color: var(--accent) }
+.shop-book { justify-content: center; width: 100%; font-weight: 740; gap: 12px; padding: 17px 12px; border-radius: 14px; margin-top: 26px }
+.shop-book strong { padding-left: 14px; border-left: 1px solid color-mix(in srgb, currentColor 40%, transparent) }
+.shop-book:hover { filter: brightness(1.18) }
+.shop-empty { padding-top: 54px }
+.shop-empty p { margin-top: 24px }
+
+/* Studio */
+.studio-layout { display: grid; grid-template-columns: .96fr 1fr; gap: 6%; margin-top: clamp(32px,4.2vw,72px); padding-right: 1.4% }
+.studio-gallery { position: relative; isolation: isolate; display: flex; align-items: flex-end; color: white; border-radius: 26px; overflow: hidden; padding: 90px 8% 8% }
+.studio-photo, .studio-gallery::after, .club-banner img, .club-banner::after { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2 }
+.studio-gallery::after { content: ''; z-index: -1; background: linear-gradient(transparent 26%,rgb(14 20 17 / .36) 52%,rgb(7 17 13 / .92)) }
+.studio-gallery h1 { font-size: clamp(65px,6.4vw,95px); line-height: .96; letter-spacing: -.06em; font-weight: 440; text-wrap: balance }
+.studio-controls { position: absolute; top: 24px; right: 24px; display: flex; align-items: center; gap: 5px; background: #101814a8; backdrop-filter: blur(12px); border: 1px solid #ffffff47; border-radius: 50px; font-size: 13px; font-weight: 700 }
+.studio-controls button { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50% }
+.studio-controls button:hover { background: #ffffff38 }
+.studio-controls svg { width: 19px }
+.studio-layout section { padding-block: 14px }
+.studio-layout h2 { margin-bottom: 20px }
+.studio-layout .shop-team { margin-bottom: 36px }
+.studio-layout .shop-team button { background-color: white }
+.studio-layout .shop-team [aria-pressed=true] { background-color: var(--wash) }
+.studio-layout .shop-menu { display: grid; gap: 6px }
+.studio-layout .shop-menu button { padding: 0 18px 0 10px; border: 1.5px solid transparent; border-bottom-color: var(--line); border-radius: 0 }
+.studio-layout .shop-menu button[aria-pressed=true] { border-color: var(--accent); border-radius: 14px; background: var(--wash) }
+.studio-layout .shop-book { margin-top: 28px }
+
+/* Ticket */
+.shop-study[data-design=Ticket] {
+  --paper: #e9f1ff; --ink: #112452; --muted: #425982; --accent: #143ac9; --line: #adbee1; --wash: #d5e3ff;
+  --type: 'Archivo Variable',sans-serif; --display: var(--type); --width: 1100px;
+}
+.ticket-layout { margin-top: 44px }
+.ticket-layout h1 { color: var(--accent); font-weight: 860; letter-spacing: -.077em; line-height: .97 }
+.ticket-layout .shop-name { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap }
+.ticket-layout .shop-location { margin-bottom: 6px; border-bottom: 1px solid var(--ink); padding-bottom: 2px }
+.ticket-columns { display: grid; grid-template-columns: 1.65fr 1fr; gap: 6%; margin-top: 48px; align-items: start }
+.ticket-columns h2 { font-size: 26px; font-weight: 730; margin-bottom: 18px }
+.ticket-columns .shop-menu { border-top: 2px solid var(--ink) }
+.ticket-columns .shop-menu button { min-height: 97px; padding: 10px 14px; font-size: clamp(17px,1.5vw,21px); gap: 20px }
+.ticket-columns .shop-menu img { width: 79px; height: 66px; object-fit: cover; border-radius: 5px }
+.ticket-columns .shop-menu button[aria-pressed=true] { background: var(--accent); color: white; --muted: #e9f1ff }
+.ticket-columns .shop-menu button[aria-pressed=true] .shop-radio { color: var(--accent); background: white }
+.ticket-columns aside { position: relative; padding: 28px; background: white; box-shadow: 0 10px 24px #2944850c; border-radius: 5px }
+.ticket-columns aside::after { position: absolute; content: ''; bottom: -9px; inset-inline: 0; height: 10px; background: linear-gradient(135deg,white 50%,transparent 51%) 0 0/18px 18px, linear-gradient(-135deg,white 50%,transparent 51%) 0 0/18px 18px }
+.ticket-stub { display: flex; gap: 12px; align-items: center; padding-bottom: 24px; border-bottom: 2px dashed var(--line) }
+.ticket-columns h3 { margin: 24px 0 16px; font-weight: 700; font-size: 17px; letter-spacing: -.02em }
+.ticket-columns .shop-team { display: flex; flex-direction: column; gap: 8px }
+.ticket-columns .shop-team button { border-radius: 6px; padding: 9px 14px; font-weight: 600 }
+.ticket-columns .shop-portrait { width: 36px }
+.ticket-columns .shop-book { border-radius: 6px }
+.ticket-columns .shop-book strong { display: none }
+
+/* Club */
+.shop-study[data-design=Club] {
+  --paper: #201d1c; --ink: #fbf3e5; --line: #514840; --accent: #efd1a1; --inverse: #322415;
+  --muted: #c4b8aa; --wash: #372f2a; --width: 1100px;
+}
+.club-banner { position: relative; isolation: isolate; text-align: center; color: #fff6e6; padding: 44px 4% 55px }
+.club-banner img { object-position: center 47% }
+.club-banner::after { content: ''; z-index: -1; background: linear-gradient(180deg,#201d1c66,#130c09a1 60%,#201d1c) }
+.club-banner h1 { font-weight: 365; letter-spacing: -.06em }
+.club-emblem { display: flex; align-items: center; gap: 16px; justify-content: center; color: var(--accent); margin-bottom: 10px }
+.club-emblem::before,.club-emblem::after { content: ''; width: 70px; border-top: 1px solid currentColor }
+.club-banner .shop-location { margin-inline: auto }
+.club-columns { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(400px,100%),1fr)); gap: 36px 8%; margin-top: 22px }
+.club-columns h2 { display: flex; align-items: center; gap: 18px; font-weight: 400; padding-bottom: 22px; border-bottom: 1px solid #a68c65 }
+.club-columns .shop-portrait { width: 60px; outline: 1px solid #ac936e; outline-offset: 4px; filter: sepia(30%) }
+.club-columns .shop-menu button { min-height: 64px; padding-inline: 6px }
+.club-columns .shop-service-name { font-weight: 570 }
+.club-columns :is(.shop-price,.shop-next) { color: var(--accent) }
+
+/* Bottega */
+.shop-study[data-design=Bottega] {
+  --paper: #fff3cc; --ink: #51251f; --line: #dfc79b; --wash: #ffe4a3; --accent: #aa3223;
+  --muted: #744f42; --width: 1110px;
+}
+.shop-study[data-design=Bottega]::before {
+  content: ''; height: 24px; display: block; background: repeating-linear-gradient(90deg,#bd3927 0 35px,#fffaf1 35px 70px);
+  mask: radial-gradient(18px at 50% 5px, black 96%, transparent 100%) 0 0/35px 100%;
+}
+.bottega-layout { display: grid; grid-template-columns: .92fr 1fr; gap: 7%; margin-top: clamp(40px,6vw,100px); align-items: start }
+.bottega-sign { text-align: center; transform: rotate(-3deg); padding-top: 16px }
+.bottega-sign h1 { font-weight: 880; font-size: clamp(60px,7vw,98px); line-height: .89; letter-spacing: -.08em; color: var(--accent); text-shadow: 1px 3px 0 var(--paper), 2px 5px 0 var(--ink); text-wrap: balance }
+.bottega-sign .shop-location { margin: 24px auto }
+.bottega-sign > svg { width: 96%; max-width: 470px; margin: auto }
+.bottega-layout h2 { font-size: clamp(30px,3vw,45px); font-weight: 710; margin-bottom: 24px }
+.bottega-layout article { border: 2px solid; border-radius: 22px; background: #fffdf6; box-shadow: 4px 5px 0; overflow: hidden; margin-bottom: 18px }
+.bottega-layout h3 button { width: 100%; display: flex; align-items: center; gap: 15px; padding: 18px 24px; font-size: 24px; font-weight: 650; letter-spacing: -.04em }
+.bottega-layout h3 button:is(:hover,[aria-expanded=true]) { background: var(--wash) }
+.bottega-layout h3 button:focus-visible { outline-offset: -5px; outline-color: var(--ink) }
+.bottega-layout h3 svg { margin-left: auto }
+.bottega-layout [aria-expanded=true] svg { transform: rotate(180deg) }
+.bottega-layout .shop-menu { padding: 6px 24px 12px; border-top: 2px solid }
+.bottega-layout .shop-menu button:last-child { border-bottom: none }
+.bottega-layout .shop-portrait { border: 2px solid var(--ink) }
+.bottega-layout .shop-next { color: var(--accent) }
+
+/* Lookbook */
+.shop-study[data-design=Lookbook] {
+  --paper: #f6f5f4; --ink: #171718; --accent: #171718; --line: #cdcbc8; --wash: #e5e3e1;
+  --muted: #525254; --type: 'Archivo Variable',sans-serif; --display: 'Barlow Condensed',sans-serif; --width: 1280px;
+}
+.lookbook-top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 26px; padding: 42px 0; border-bottom: 1px solid var(--line); margin-bottom: 28px }
+.lookbook-layout h1 { font-size: clamp(56px,8.2vw,128px); text-transform: uppercase; line-height: .9; font-weight: 700 }
+.lookbook-layout h2 { font: 670 21px/1.1 var(--type); margin-bottom: 18px; letter-spacing: -.045em }
+.lookbook-top section { max-width: 100% }
+.lookbook-top .shop-team { display: flex; flex-wrap: wrap; gap: 8px }
+.lookbook-top .shop-team button { border-radius: 50px; font-weight: 560; padding: 6px 16px 6px 6px; gap: 10px }
+.lookbook-top .shop-team button[aria-pressed=true] { background: var(--ink); color: white }
+.lookbook-top .shop-tick { display: none }
+.lookbook-top .shop-portrait { width: 38px; filter: grayscale(1) }
+.lookbook-layout .shop-menu { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(220px,100%),1fr)); gap: 16px }
+.lookbook-layout .shop-menu button { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto 1fr auto; gap: 8px; border: 0; position: relative; align-items: start }
+.lookbook-layout .shop-menu button:hover { background: none }
+.lookbook-layout .shop-menu img { grid-column: span 2; width: 100%; height: clamp(240px,25vw,390px); object-fit: cover; filter: saturate(.55); margin-bottom: 8px; transition: filter .2s }
+.lookbook-layout .shop-menu button:hover img { filter: saturate(1.1) }
+.lookbook-layout .shop-service-name { font: 700 clamp(26px,2.4vw,36px)/1 var(--display); text-transform: uppercase }
+.lookbook-layout .shop-price { grid-area: 2/2; font-size: 20px; font-weight: 630; padding-top: 4px }
+.lookbook-layout .shop-duration { font-size: 16px }
+.lookbook-layout .shop-next { position: absolute; right: 12px; top: 12px; width: 38px; height: 38px; padding: 8px; background: white; border-radius: 50% }
+.lookbook-layout .shop-menu button:hover .shop-next { background: var(--ink); color: white }
+
+@media (max-width: 1050px) {
+  .studio-layout { grid-template-columns: .8fr 1fr; padding: 0; gap: 4% }
+  .studio-layout .shop-team button { padding: 9px; gap: 8px; font-size: 14px }
+  .studio-layout .shop-portrait { width: 40px }
+  .ticket-columns { gap: 4%; grid-template-columns: 1.45fr 1fr }
+  .ticket-columns .shop-menu button { gap: 10px; padding-inline: 8px }
+  .ticket-columns .shop-menu img { width: 60px; height: 56px }
+  .ticket-columns aside { padding: 21px }
+  .bottega-layout { grid-template-columns: .8fr 1fr; gap: 5% }
+  .lookbook-layout .shop-menu { grid-template-columns: 1fr 1fr }
+  .lookbook-layout .shop-menu img { height: 32vw }
+}
+@media (max-width: 850px) {
+  .shop-toolbar nav span { display: inline }
+  .shop-toolbar nav b { display: none }
+  .shop-toolbar nav button { width: 39px; padding: 0 }
+  .studio-layout, .ticket-columns, .bottega-layout { grid-template-columns: 1fr; gap: 32px }
+  .studio-layout, .bottega-layout, .ticket-layout, .club-columns { max-width: 640px; margin-top: 24px }
+  .studio-gallery { min-height: 270px; padding: 70px 5% 5%; border-radius: 18px }
+  .studio-gallery h1 { font-size: 54px }
+  .studio-photo { object-position: center 62% }
+  .studio-layout section { padding: 0 }
+  .studio-layout .shop-team { margin-bottom: 28px }
+  .studio-layout .shop-team button { font-size: 16px; padding: 12px }
+  .ticket-columns { margin-top: 24px }
+  .ticket-columns .shop-team { flex-direction: row; flex-wrap: wrap }
+  .ticket-columns .shop-team button { flex: 1 0 min(180px,100%) }
+  .ticket-columns .shop-menu button { min-height: 78px }
+  .bottega-sign { display: flex; align-items: center; transform: none; padding-top: 0; text-align: left }
+  .bottega-sign h1 { font-size: clamp(46px,10vw,76px) }
+  .bottega-sign .shop-location { margin: 18px 0 0 }
+  .bottega-sign > svg { width: 44% }
+  .bottega-layout { gap: 28px }
+  .club-columns { gap: 40px }
+  .lookbook-top { padding-block: 26px }
+}
+@media (max-width: 560px) {
+  .shop-study { font-size: 15px; padding-bottom: 32px }
+  .shop-toolbar { min-height: 68px; gap: 4px }
+  .shop-brand { font-size: 21px; gap: 6px }
+  .shop-brand i { width: 11px; height: 20px; margin-left: 2px }
+  .shop-toolbar nav { gap: 0 }
+  .shop-toolbar nav button { width: clamp(30px,9vw,38px); height: 38px }
+  .shop-toolbar > button:last-of-type:not(.shop-back) { padding: 0 8px; font-size: 12px; height: 35px }
+  .shop-toolbar .shop-back { font-size: 12px; gap: 3px; padding: 0 }
+  .shop-menu button { min-height: 59px; gap: 8px }
+  .shop-price { min-width: 38px }
+  .shop-book { gap: 9px; margin-top: 20px; font-size: 15px }
+  .shop-location { font-size: 13px; gap: 4px; margin-top: 10px }
+  .shop-team { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 7px }
+  .studio-layout { margin-top: 16px; gap: 23px }
+  .studio-gallery { min-height: 195px }
+  .studio-gallery h1 { font-size: clamp(32px,9.5vw,47px) }
+  .studio-controls { top: 12px; right: 12px; font-size: 12px }
+  .studio-controls button { width: 35px; height: 35px }
+  .studio-layout h2 { margin-bottom: 13px; font-size: 23px }
+  .studio-layout .shop-team { margin-bottom: 23px }
+  .studio-layout .shop-team button { font-size: 13px; letter-spacing: -.03em; padding: 10px 7px; gap: 7px; border-radius: 12px }
+  .studio-layout .shop-portrait { width: 34px }
+  .studio-layout .shop-tick { width: 14px }
+  .studio-layout .shop-menu { gap: 2px }
+  .studio-layout .shop-menu button { padding: 0 10px 0 6px; min-height: 55px }
+  .studio-layout .shop-book { margin-top: 19px }
+  .shop-tool { width: 25px }
+  .shop-tool svg { width: 19px }
+  .shop-radio { width: 18px; height: 18px }
+  .ticket-layout h1 { font-size: 12vw }
+  .ticket-columns { gap: 24px }
+  .ticket-columns h2 { font-size: 22px; margin-bottom: 12px }
+  .ticket-columns .shop-menu button { gap: 8px; min-height: 67px; font-size: 15px }
+  .ticket-columns .shop-menu img { width: 45px; height: 45px }
+  .ticket-stub { padding-bottom: 15px }
+  .ticket-columns h3 { margin: 16px 0 12px }
+  .ticket-columns .shop-team button { font-size: 14px; padding: 8px; flex-basis: 129px; gap: 6px }
+  .ticket-columns .shop-tick { display: none }
+  .club-banner { padding-block: 36px }
+  .club-banner h1 { font-size: 11vw }
+  .club-columns h2 { font-size: 27px; padding-bottom: 16px }
+  .club-columns .shop-portrait { width: 44px; margin-left: 5px }
+  .bottega-sign > svg { width: 46%; flex: none }
+  .bottega-sign h1 { font-size: 11vw; text-shadow: 1px 2px 0 var(--paper), 1px 3px 0 var(--ink) }
+  .bottega-layout h2 { font-size: 26px; margin-bottom: 16px }
+  .bottega-layout h3 button { font-size: 21px; padding: 13px; gap: 12px }
+  .bottega-layout .shop-menu { padding: 3px 12px 6px }
+  .bottega-layout .shop-portrait { width: 42px }
+  .lookbook-layout h1 { font-size: 13.6vw }
+  .lookbook-layout .shop-menu { gap: 22px 10px }
+  .lookbook-layout .shop-menu img { height: 47vw; margin-bottom: 4px }
+  .lookbook-layout .shop-service-name { font-size: clamp(17px,5.3vw,25px); grid-column: span 2 }
+  .lookbook-layout .shop-price { font-size: 15px; grid-area: 3/2; padding-top: 0 }
+  .lookbook-layout .shop-duration { font-size: 14px }
+  .lookbook-layout .shop-next { width: 28px; height: 28px; padding: 5px; right: 7px; top: 7px }
+  .lookbook-layout h2 { font-size: 18px; margin-bottom: 12px }
+  .lookbook-top .shop-team button { font-size: 14px; padding: 5px 10px 5px 5px; gap: 6px }
+  .lookbook-top .shop-portrait { width: 31px }
+}
+@media (max-width: 390px) {
+  .shop-toolbar { grid-template-columns: auto 1fr auto }
+  .shop-toolbar nav { justify-content: center }
+  .shop-brand { white-space: nowrap; font-size: 19px }
+  .studio-layout .shop-tick { display: none }
+  .studio-layout .shop-team [aria-pressed=true] { background: var(--accent); color: white }
+  .shop-menu button { font-size: 14px; gap: 6px }
+  .shop-toolbar nav button { font-size: 13px }
+  .ticket-columns aside { padding: 15px }
+  .bottega-layout .shop-tool { display: none }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shop-study *, .shop-study *::before, .shop-study *::after { transition: none !important }
+}

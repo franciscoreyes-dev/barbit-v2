@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Check, Users } from 'lucide-react'
+import { BarberAvatar } from '@/components/ui/barber-avatar'
+import { Users } from 'lucide-react'
 import { useShopBarbers } from '@/hooks/useBarbers'
 import { useStaffShop } from '@/components/layout/StaffLayout'
 import { Loading, Retry } from '@/components/layout/StaffUI'
@@ -25,7 +26,7 @@ function BarberFilterStrip({ barbers, ids, setIds }: {
   setIds: (ids: string[]) => void
 }) {
   if (barbers.length < 2) return null
-  const style = 'inline-flex min-h-11 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 hover:border-blue-600 aria-pressed:border-blue-600 aria-pressed:bg-blue-50 aria-pressed:text-blue-700'
+  const style = 'pick inline-flex items-center gap-2 px-3 max-[420px]:px-2'
   return (
     <div className="mb-5 flex flex-wrap gap-2" role="group" aria-label={t('Filter by barber', 'Filtra per barbiere')}>
       <button className={style} aria-pressed={!ids.length} onClick={() => setIds([])}>
@@ -34,7 +35,7 @@ function BarberFilterStrip({ barbers, ids, setIds }: {
       {barbers.map(barber => (
         <button key={barber.id} className={style} aria-pressed={ids.includes(barber.id)}
           onClick={() => setIds(toggleFilter(ids, barber.id, barbers.length))}>
-          {ids.includes(barber.id) && <Check size={16} aria-hidden />}
+          <BarberAvatar size="sm" className="max-[420px]:hidden" name={barber.name} avatarUrl={barber.avatar_url} />
           {barber.name}{!barber.is_active && t(' (inactive)', ' (inattivo)')}
         </button>
       ))}

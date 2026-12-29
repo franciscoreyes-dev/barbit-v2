@@ -38,10 +38,10 @@ function Hours({ label, start, end, onStart, onEnd }: {
     <div className="w-full min-w-0 sm:w-auto">
       <div className="flex items-center gap-2">
         <Input type="time" required value={start} onChange={e => onStart(e.target.value)}
-          aria-label={`${t('Start time', 'Orario inizio')} ${label}`} className="min-w-0 flex-1 sm:w-32 sm:flex-none" />
+          aria-label={`${t('Start time', 'Orario inizio')} ${label}`} className="min-w-0 flex-1 px-1.5 sm:w-32 sm:flex-none" />
         <span aria-hidden>–</span>
         <Input type="time" required value={end} onChange={e => onEnd(e.target.value)} aria-invalid={invalid}
-          aria-label={`${t('End time', 'Orario fine')} ${label}`} className="min-w-0 flex-1 sm:w-32 sm:flex-none" />
+          aria-label={`${t('End time', 'Orario fine')} ${label}`} className="min-w-0 flex-1 px-1.5 sm:w-32 sm:flex-none" />
       </div>
       {invalid && <Failure>{invalidHours}</Failure>}
     </div>
@@ -77,9 +77,9 @@ function WeeklySchedule({ barberId }: Props) {
           {hours.map((day, index) => {
             const name = days[day.day_of_week]
             return (
-              <div key={day.day_of_week} className="flex flex-wrap items-center justify-between gap-x-2 py-2">
-                <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-semibold">
-                  <input type="checkbox" className="size-5 accent-blue-600" checked={day.is_working}
+              <div key={day.day_of_week} className="flex flex-wrap items-center justify-between gap-x-2 py-3">
+                <label className="flex min-h-11 cursor-pointer items-center gap-3 text-base font-medium">
+                  <input type="checkbox" className="schedule-switch" checked={day.is_working}
                     onChange={e => change(index, {
                       is_working: e.target.checked,
                       ...(!e.target.checked && !validHours(day.start_time, day.end_time) && { start_time: '09:00', end_time: '18:00' }),
@@ -152,7 +152,7 @@ function Exceptions({ barberId }: Props) {
               `${item.start_time?.slice(0, 5)}–${item.end_time?.slice(0, 5)}`}</p>
             {item.reason && <p className="text-slate-600">{item.reason}</p>}
           </div>
-          <Button variant="ghost" className="size-11 shrink-0 p-0 text-[#99452e]" disabled={busy}
+          <Button variant="ghost" className="size-11 shrink-0 p-0 text-red-700" disabled={busy}
             aria-label={`${t('Remove exception', 'Rimuovi eccezione')} ${item.date}`}
             onClick={() => setConfirm(item.date)}><Trash2 size={16} aria-hidden /></Button>
         </div>
@@ -179,7 +179,7 @@ function Exceptions({ barberId }: Props) {
             <Input required type="date" min={today} max="9999-12-31" value={date} onChange={e => setDate(e.target.value)} />
           </label>
           <label className="flex min-h-11 items-center gap-2 text-sm font-semibold">
-            <input type="checkbox" checked={off} onChange={e => setOff(e.target.checked)} className="size-5 accent-blue-600" />
+            <input type="checkbox" checked={off} onChange={e => setOff(e.target.checked)} className="schedule-switch" />
             {t('Day off', 'Giorno libero')}
           </label>
           {!off && <Hours label={t('for exception', 'eccezione')} start={start} end={end} onStart={setStart} onEnd={setEnd} />}

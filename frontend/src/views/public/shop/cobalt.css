@@ -1,0 +1,199 @@
+/* The shop and the standalone comparison use the same gallery and controls. */
+.studio-gallery { position: relative; isolation: isolate; display: flex; align-items: flex-end; color: white; overflow: hidden }
+.studio-photo, .studio-gallery::after { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2 }
+.studio-gallery::after { content: ''; z-index: -1 }
+.studio-gallery h1 { text-wrap: balance }
+.studio-controls { position: absolute; top: 24px; right: 24px; display: flex; align-items: center }
+.studio-controls button { display: grid; place-items: center }
+.studio-controls svg { width: 19px }
+.shop-location, .shop-portrait, .shop-tool, .shop-book { display: flex; align-items: center }
+.shop-location { width: fit-content; text-underline-offset: 4px }
+.shop-location:hover { text-decoration: underline }
+.shop-portrait {
+  flex: none; aspect-ratio: 1; border-radius: 50%; object-fit: cover; color: white;
+  background: var(--accent); justify-content: center; font: 600 18px/1 var(--type);
+}
+.shop-duration { color: var(--muted); white-space: nowrap }
+.shop-price { text-align: right }
+.shop-book { justify-content: center; width: 100%; color: white; background: var(--accent) }
+.shop-book strong { border-left: 1px solid color-mix(in srgb, currentColor 40%, transparent) }
+@media (max-width: 850px) { .studio-photo { object-position: center 62% } }
+@media (max-width: 560px) { .studio-controls { top: 12px; right: 12px } }
+[data-design=Cobalt] .studio-layout {
+  width: var(--content-width);
+  margin-inline: auto;
+  margin-bottom: var(--space-12);
+  display: grid;
+  grid-template-columns: minmax(0,.92fr) minmax(0,1fr);
+  gap: var(--space-16);
+  padding: 0;
+  margin-top: var(--space-12);
+}
+[data-design=Cobalt] .studio-gallery {
+  border-radius: var(--radius);
+  padding: 88px var(--space-10) var(--space-10);
+  background: var(--ink);
+}
+[data-design=Cobalt] .studio-photo { filter: grayscale(1); transition: opacity .42s ease-in-out }
+[data-design=Cobalt] .studio-photo[aria-hidden=true] { opacity: 0 }
+[data-design=Cobalt] .studio-gallery::after {
+  background: linear-gradient(165deg, transparent 18%, #090e2999 58%, #0a1039ed);
+}
+[data-design=Cobalt] .studio-gallery h1 { font: var(--display-type); letter-spacing: -.045em }
+[data-design=Cobalt] .shop-location {
+  margin-top: var(--space-4);
+  gap: var(--space-2);
+  font: var(--detail-type);
+  font-weight: 450;
+}
+[data-design=Cobalt] .studio-controls {
+  background: rgb(16 20 30 / .56);
+  backdrop-filter: blur(16px);
+  border: 1px solid #ffffff47;
+  border-radius: var(--radius);
+  gap: 0;
+  font: var(--caption-type);
+  font-variant-numeric: tabular-nums;
+}
+[data-design=Cobalt] .studio-controls button { border-radius: inherit; width: 44px; height: 44px }
+[data-design=Cobalt] .studio-controls button:hover { background: #ffffff21 }
+[data-design=Cobalt] .studio-controls button:active { background: #ffffff38 }
+[data-design=Cobalt] .studio-layout h2 { font: var(--heading-type); letter-spacing: -.028em; margin-bottom: var(--space-4) }
+[data-design=Cobalt] .studio-layout section { padding: 0 }
+[data-design=Cobalt] .choice-grid + h2 { margin-top: var(--space-8) }
+[data-design=Cobalt] .choice-notice { font: var(--detail-type); color: var(--muted); margin: 0 0 var(--space-4) }
+[data-design=Cobalt] .shop-book {
+  font: var(--action-type);
+  padding: var(--space-4) var(--space-3);
+  gap: var(--space-3);
+  margin-top: var(--space-6);
+  min-height: 56px;
+  border-radius: var(--radius);
+  box-shadow: 0 3px 8px #304ffe1f;
+  transition: background-color .18s, color .18s, box-shadow .18s, transform .14s;
+}
+[data-design=Cobalt] .shop-book strong { font-weight: 500; padding-left: var(--space-3) }
+[data-design=Cobalt] .shop-book:disabled {
+  background: #e7eaf3;
+  color: var(--muted);
+  box-shadow: none;
+  cursor: not-allowed;
+  filter: none;
+}
+[data-design=Cobalt] .shop-book:enabled:hover { background: #243eda; filter: none }
+[data-design=Cobalt] .shop-book:enabled:active { background: #1c30b0; transform: translateY(1px) }
+@media (prefers-reduced-motion: no-preference) {
+  [data-design=Cobalt] .shop-book strong { animation: cobalt-price .2s ease-out }
+}
+@keyframes cobalt-price {
+  from { opacity: 0; transform: translateY(3px) }
+}
+
+/* Keep the card geometry fixed across hover, focus and selection. */
+.choice-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: var(--gutter) }
+.choice-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  align-items: center;
+  padding: var(--space-5);
+  gap: var(--space-1) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: white;
+  transition: background-color .18s, border-color .18s, box-shadow .18s, transform .14s;
+}
+.choice-card:active { transform: scale(.99) }
+.choice-card input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.choice-card:has(:checked) {
+  background: var(--wash);
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.choice-indicator {
+  display: grid;
+  place-items: center;
+  grid-area: 1/-2;
+  justify-self: end;
+  align-self: start;
+  border: 1.5px solid #828ba3;
+  color: transparent;
+  background: white;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  transition: background-color .18s, border-color .18s, color .18s;
+}
+.choice-indicator svg { transform: scale(.6); transition: transform .2s cubic-bezier(.2,.8,.3,1.4) }
+.choice-card :checked ~ .choice-indicator svg { transform: scale(1) }
+.choice-card :checked ~ .choice-indicator { border-color: var(--accent); color: white; background: var(--accent) }
+.choice-card:has(.shop-portrait) { grid-template-columns: auto minmax(0,1fr) auto; padding: var(--space-3) var(--space-5) }
+.choice-card .shop-portrait { width: 44px; height: auto }
+.choice-card .choice-name { font: var(--label-type); letter-spacing: -.01em }
+.choice-card .choice-name + .choice-indicator { align-self: center }
+.choice-card .shop-tool {
+  color: var(--muted);
+  justify-content: flex-start;
+  width: 24px;
+  height: 24px;
+  margin-bottom: var(--space-5);
+  transition: color .18s;
+}
+.choice-card :checked ~ .shop-tool { color: var(--accent) }
+[data-design=Cobalt] .shop-service-name { grid-column: 1/-1; font: var(--service-type); letter-spacing: -.018em }
+[data-design=Cobalt] .shop-price { font: var(--label-type); font-variant-numeric: tabular-nums }
+[data-design=Cobalt] .shop-duration { font: var(--detail-type) }
+@media (hover: hover) {
+  .choice-card:hover:not(:has(:checked)) { border-color: #8899fb; background: #f7f8ff }
+}
+[data-design=Cobalt] .studio-layout :is(button,a):focus-visible, .choice-card:has(:focus-visible) {
+  outline: 3px solid #172da4;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px white;
+}
+[data-design=Cobalt] .studio-gallery :focus-visible { outline-color: white; box-shadow: 0 0 0 3px #172da4 }
+
+@media (max-width: 1050px) {
+  [data-design=Cobalt] .studio-layout { gap: var(--space-8) }
+  [data-design=Cobalt] .studio-gallery { padding-inline: var(--space-6) }
+  .choice-card { padding: var(--space-4); column-gap: var(--space-2) }
+  .choice-card:has(.shop-portrait) { padding: var(--space-3) }
+  .choice-card .shop-portrait { width: 36px }
+}
+@media (max-width: 850px) {
+  [data-design=Cobalt] .studio-layout { grid-template-columns: minmax(0,1fr); gap: var(--space-6); margin-top: var(--space-5) }
+  [data-design=Cobalt] .studio-gallery { min-height: 220px; padding: 80px var(--space-6) var(--space-6) }
+  [data-design=Cobalt] .choice-grid + h2 { margin-top: var(--space-6) }
+}
+@media (max-width: 560px) {
+  [data-design=Cobalt] .studio-layout { gap: var(--space-5); margin-bottom: var(--space-8) }
+  [data-design=Cobalt] .studio-gallery { min-height: 168px; padding: 76px var(--space-4) var(--space-4) }
+  [data-design=Cobalt] .shop-location { margin-top: var(--space-2) }
+  [data-design=Cobalt] .studio-layout h2 { margin-bottom: var(--space-3) }
+  [data-design=Cobalt] .shop-book { margin-top: var(--space-5) }
+  .choice-card { padding: var(--space-4) }
+  .choice-card:has(.shop-portrait) { padding: var(--space-3); column-gap: var(--space-2) }
+  .choice-card .shop-portrait { width: 32px }
+  .choice-card .shop-tool { margin-bottom: var(--space-3) }
+}
+@media (max-width: 420px) {
+  .choice-grid:has(.shop-portrait) { grid-template-columns: 1fr; gap: var(--space-2) }
+  .choice-card:has(.shop-portrait) { padding: var(--space-2) var(--space-4); column-gap: var(--space-3) }
+  .choice-card .choice-name { font-size: 16px }
+  .choice-card { padding: var(--space-3) }
+}
+@media (max-width: 360px) {
+  .choice-card { column-gap: var(--space-1) }
+}
+@media (forced-colors: active) {
+  .choice-card:has(:checked) { border-color: Highlight }
+  .choice-indicator svg { visibility: hidden }
+  .choice-card :checked ~ .choice-indicator svg { visibility: visible }
+}

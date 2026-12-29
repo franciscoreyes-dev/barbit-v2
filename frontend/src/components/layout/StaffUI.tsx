@@ -3,16 +3,16 @@ import { AlertCircle, RefreshCw } from 'lucide-react'
 import { Skeleton } from '@/components/ui/skeleton'
 import { locale, t } from '@/lib/i18n'
 
-export const panel = 'min-w-0 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5'
-export const field = 'block min-w-0 space-y-1.5 text-sm font-semibold text-slate-700'
-export const sectionTitle = 'text-xl font-semibold text-slate-900'
+export const panel = 'surface'
+export const field = 'block min-w-0 space-y-1.5 text-sm font-medium text-slate-700'
+export const sectionTitle = 'section-title'
 
 export function PageTitle({ title, detail, children }: { title: string; detail?: string; children?: ReactNode }) {
   return (
     <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
       <div className="min-w-0">
-        {detail && <p className="mb-1 text-xs font-bold tracking-wide text-[#99452e]">{detail}</p>}
-        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{title}</h1>
+        {detail && <p className="page-detail mb-1.5">{detail}</p>}
+        <h1 className="page-title">{title}</h1>
       </div>
       {children}
     </header>
@@ -42,7 +42,7 @@ export function Retry({ retry, message }: { retry: () => void; message?: string 
   return (
     <div className="my-2 rounded-xl border border-red-200 bg-white p-3">
       <Failure>{message ?? t('Could not load data.', 'Caricamento non riuscito.')}</Failure>
-      <button type="button" onClick={() => retry()} className="flex min-h-11 items-center gap-1 text-sm font-bold text-blue-700">
+      <button type="button" onClick={() => retry()} className="flex min-h-11 items-center gap-1 text-sm font-semibold text-blue-700">
         <RefreshCw size={14} aria-hidden />{t('Retry', 'Riprova')}
       </button>
     </div>

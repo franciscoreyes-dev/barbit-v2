@@ -1,12 +1,15 @@
 import { isAxiosError } from 'axios'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { ArrowUpRight, CalendarCheck, ChartNoAxesCombined, Globe, Inbox, RotateCcw, Scissors, X } from 'lucide-react'
+import { CalendarCheck, ChartNoAxesCombined, Inbox, LogOut, RotateCcw, Scissors, X } from 'lucide-react'
 import api from '@/lib/api'
 import { getDemo, saveCustomer, type DemoSession, type InboxItem, type Role } from '@/lib/demo'
-import { saveStaff, logout } from '@/lib/auth'
-import { t, lang } from '@/lib/i18n'
+import { getStoredUser, saveStaff, logout } from '@/lib/auth'
+import { LanguageButton } from '@/components/ui/language-button'
+import { t } from '@/lib/i18n'
+import { PhotoSplit } from '@/components/layout/PhotoSplit'
+import { useAuth } from '@/hooks/useAuth'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 
 const roles = [
@@ -52,24 +55,20 @@ function SwitchError({ error }: {error:unknown}) {
 
 export function Showroom() {
   const action = useSwitch()
-  return <main className="showroom">
-    <div className="shop-art"><img src="/officina.svg" alt="" width="520" height="520" /></div>
-    <section>
-      <p className="kicker">{t('Interactive demo','Demo interattiva')}</p>
-      <h1>{t('Step inside the shop.', 'Entra in bottega.')}</h1>
-      <p className="intro">{t('Choose a role to start. Switch anytime to see the same booking from all three sides.', 'Scegli un ruolo. Puoi cambiarlo quando vuoi per seguire la stessa prenotazione da tre punti di vista.')}</p>
+  return <PhotoSplit title={t('Step inside the shop.', 'Entra in bottega.')}>
+      <p className="mb-2 text-sm font-medium text-blue-700">{t('Interactive demo','Demo interattiva')}</p>
+      <h1 className="page-title">{t('Choose your role', 'Scegli il tuo ruolo')}</h1>
+      <p className="mt-3 max-w-[48ch] text-slate-600">{t('Switch anytime to see the same booking from all three sides.', 'Cambia ruolo quando vuoi per seguire la stessa prenotazione da tre punti di vista.')}</p>
       {new URLSearchParams(location.search).has('expired') && <p role="status">{t('Session expired. Start a new visit.', 'Sessione scaduta. Inizia una nuova visita.')}</p>}
       <div className="role-list" aria-busy={action.isPending}>
         {roles.map(({role,title,icon:Icon,detail}) => <button key={role} disabled={action.isPending} onClick={() => action.mutate({role})}>
           <span className="role-icon"><Icon size={22} strokeWidth={1.7}/></span>
           <span><strong>{title}</strong><small>{action.isPending && action.variables.role === role ? t('Opening…','Apertura…') : detail}</small></span>
-          <ArrowUpRight aria-hidden size={21}/>
         </button>)}
       </div>
       {action.isError && <SwitchError error={action.error} />}
       <p className="mt-5 text-xs text-slate-500">{t('Private demo · Sample data only · No messages sent', 'Demo privata · Dati simulati · Nessun invio reale')}</p>
-    </section>
-  </main>
+  </PhotoSplit>
 }
 
 function InboxButton() {
@@ -95,6 +94,39 @@ function InboxButton() {
   </>
 }
 
+function Frame({ children, menu, tools }: { children: ReactNode; menu?: ReactNode; tools?: ReactNode }) {
+  const { pathname } = useLocation()
+  useEffect(() => { window.scrollTo(0, 0) }, [pathname])
+  return <div className="app-frame" data-design="Cobalt">
+    <header className="app-head">
+      <div className="frame-width head-row">
+        <Link to="/" className="wordmark"><i aria-hidden />Barbit</Link>
+        {menu}
+        <div className="tools">{tools}</div>
+      </div>
+    </header>
+    <div className="app-body">{children}</div>
+  </div>
+}
+
+export function AppFrame() {
+  const { pathname } = useLocation()
+  const user = getStoredUser()
+  const { logout: signOut } = useAuth()
+  const navigate = useNavigate()
+  const staff = /^\/(barber|owner)\//.test(pathname)
+  const auth = /^\/(invite|auth)\//.test(pathname)
+  return <Frame tools={staff ? (
+    <button onClick={() => { signOut(); navigate('/auth/login', { replace: true }) }}>
+      <LogOut size={16} aria-hidden />{t('Sign out', 'Esci')}
+    </button>
+  ) : !auth && <Link to={user ? '/' + user.role + '/calendar' : '/auth/login'}>
+    {user ? t('Calendar', 'Calendario') : t('Staff sign in', 'Accesso staff')}
+  </Link>}>
+    <Outlet />
+  </Frame>
+}
+
 export function DemoFrame() {
   const { pathname } = useLocation()
   const session = getDemo()
@@ -102,24 +134,18 @@ export function DemoFrame() {
   const [reset, setReset] = useState(false)
   const resetText = t('Reset demo','Ripristina demo')
   if (!session && pathname !== '/') return <Navigate to="/" replace/>
-  return <>
-    <header className="demo-head">
-      <Link to="/" className="wordmark"><img width="34" height="34" src="/mark.svg" alt=""/>Barbit</Link>
-      {session && pathname !== '/' && <nav aria-label={t('Demo role','Ruolo demo')}>
+  return <Frame
+    menu={session && pathname !== '/' && <nav className="role-switch" aria-label={t('Demo role','Ruolo demo')}>
         {roles.map(({role,title}) => <button key={role} disabled={action.isPending}
           aria-pressed={session.role === role} onClick={() => action.mutate({role})}>{title}</button>)}
       </nav>}
-      <div className="tools">
+    tools={<>
         {session && <><InboxButton/><button aria-label={resetText} title={resetText} disabled={action.isPending} onClick={() => setReset(true)}><RotateCcw size={17}/></button></>}
-        <button title={lang === 'en' ? 'Italiano' : 'English'} onClick={() => {
-          localStorage.setItem('language', lang === 'en' ? 'it' : 'en')
-          location.reload()
-        }}><Globe size={16}/> {lang === 'en' ? 'IT' : 'EN'}</button>
-      </div>
-    </header>
+        <LanguageButton />
+    </>}>
     {action.isError && <SwitchError error={action.error}/>}
     {session && <ConfirmDialog open={reset} title={resetText} description={t('Replace your bookings and changes with fresh sample data?', 'Sostituire le tue prenotazioni e modifiche con nuovi dati di esempio?')}
       onCancel={() => setReset(false)} onConfirm={() => { setReset(false); action.mutate({role: session.role, reset:true}) }}/>}
     <div key={session?.sessionId + ':' + session?.role}><Outlet/></div>
-  </>
+  </Frame>
 }

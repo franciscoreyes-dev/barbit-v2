@@ -5,7 +5,7 @@ import { useShopBarbers, useInviteBarber, useUpdateBarber, useDeleteBarber } fro
 import { useStaffShop } from '@/components/layout/StaffLayout'
 import { Failure, field, Loading, PageTitle, panel, Retry, Saved, sectionTitle } from '@/components/layout/StaffUI'
 import { BarberAvatar } from '@/components/ui/barber-avatar'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Input } from '@/components/ui/input'
 import { isDemo } from '@/lib/demo'
@@ -16,7 +16,7 @@ export default function BarbersView() {
   const shop = useStaffShop()
   const barbers = useShopBarbers(shop.id)
   return (
-    <div className="mx-auto max-w-5xl">
+    <div>
       <PageTitle title={t('Barbers', 'Barbieri')} detail={shop.name} />
       <div className="grid items-start gap-5 lg:grid-cols-[3fr_2fr]">
         <div className="min-w-0 space-y-3">
@@ -42,24 +42,24 @@ function BarberRow({ barber }: { barber: ApiBarber }) {
   return (
     <article aria-label={name} className={panel}>
       <div className="flex items-center gap-3">
-        <BarberAvatar name={name} size="lg" />
+        <BarberAvatar avatarUrl={barber.avatar_url} name={name} size="lg" />
         <div className="min-w-0">
           <h2 className={sectionTitle}>{name}</h2>
-          <p className={`text-sm font-semibold ${is_active ? 'text-blue-700' : 'text-slate-600'}`}>
+          <p className={`text-sm font-medium ${is_active ? 'text-blue-700' : 'text-slate-600'}`}>
             {is_active ? t('Active', 'Attivo') : t('Inactive', 'Inattivo')}
           </p>
         </div>
       </div>
-      <div className="mt-4 flex flex-wrap items-center gap-2">
+      <div className="mt-4 grid grid-cols-[1fr_auto] items-center gap-2 min-[381px]:grid-cols-[1fr_auto_auto]">
         <Link to={`/owner/barbers/${id}`} aria-label={`${t('Manage', 'Gestisci')} ${name}`}
-          className="inline-flex min-h-11 flex-1 items-center justify-center gap-1 rounded-lg bg-blue-600 px-2 text-sm font-semibold text-white hover:bg-blue-700">
-          {t('Manage', 'Gestisci')}<ArrowUpRight size={16} aria-hidden />
+          className={buttonVariants({ className: 'max-[381px]:col-span-2 px-2' })}>
+          <ArrowUpRight size={16} aria-hidden />{t('Manage', 'Gestisci')}
         </Link>
         <Button variant="outline" className="min-h-11 gap-1 px-2" aria-label={`${toggle} ${name}`} disabled={busy}
           onClick={() => { remove.reset(); update.mutate({ id, is_active: !is_active }) }}>
           {is_active ? <PowerOff size={16} aria-hidden /> : <Power size={16} aria-hidden />}{toggle}
         </Button>
-        {is_active && <Button variant="ghost" className="size-11 p-0 text-[#99452e]" disabled={busy}
+        {is_active && <Button variant="ghost" className="size-11 p-0 text-red-700" disabled={busy}
           aria-label={`${t('Remove', 'Rimuovi')} ${name}`} onClick={() => setConfirm(true)}>
           <UserMinus size={17} aria-hidden />
         </Button>}
@@ -92,7 +92,7 @@ function Invite() {
         'Use a fictional address like alex@example.test. Invitations appear in the demo inbox.',
         'Usa un indirizzo fittizio come alex@example.test. Troverai l’invito nella posta della demo.'
       )}</p>}
-      <Button type="submit" className="min-h-11 gap-2" disabled={!email.trim() || invite.isPending}>
+      <Button type="submit" className="w-full" disabled={!email.trim() || invite.isPending}>
         <Send size={16} aria-hidden />{invite.isPending ? t('Sending…', 'Invio…') : t('Invite', 'Invita')}
       </Button>
       {invite.isSuccess && <Saved>{isDemo ? t('Invitation ready in the demo inbox.', 'Invito disponibile nella posta della demo.') :

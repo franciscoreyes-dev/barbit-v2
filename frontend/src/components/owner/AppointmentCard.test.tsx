@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ApiShopAppointment } from '@/types'
 
+vi.mock('@/lib/demo', () => ({ isDemo: true }))
 vi.mock('@/components/layout/StaffLayout', () => ({ useStaffShop: () => ({ timezone: 'Europe/Rome' }) }))
 vi.mock('@/hooks/useAppointments', () => ({ useUpdateAppointmentStatus: () => ({}) }))
 

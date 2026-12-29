@@ -12,7 +12,7 @@ export function MyBarber({ title, children }: { title: string; children: (barber
   const barbers = useShopBarbers(shop.id)
   const me = barbers.data?.find(b => b.user_id === user?.userId && b.is_active)
   return (
-    <div className="mx-auto max-w-5xl">
+    <div>
       <PageTitle title={title} detail={`${me?.name ?? shop.name} · ${shop.timezone}`} />
       {barbers.isLoading ? <Loading /> : me ? <div key={me.id}>{children(me)}</div> : (
         <Retry retry={barbers.refetch} message={barbers.isError ? undefined : t(
