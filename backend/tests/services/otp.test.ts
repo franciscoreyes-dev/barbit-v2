@@ -18,6 +18,7 @@ vi.mock('twilio', () => ({
 
 import twilio from 'twilio'
 import { db } from '../../src/db/pool'
+import { demoScope } from '../../src/demo/context'
 import { verifyToken } from '../../src/lib/jwt'
 import { sendOtp, verifyOtp } from '../../src/services/otp'
 
@@ -36,29 +37,52 @@ function makeMockClient(responses: Array<{ rows: unknown[]; rowCount: number }>)
 describe('sendOtp', () => {
   beforeEach(() => vi.clearAllMocks())
 
-  it('scopes invalidation and insertion to the shop and never calls Twilio in tests', async () => {
-    vi.mocked(db.query).mockResolvedValue({ rows: [], rowCount: 1 } as any)
+  const phone = '+393331234567'
+  const shop = '00000000-0000-0000-0000-000000000001'
+  const scope = { schema: 'demo_' + 'a'.repeat(40) + '_2000000000000', expiresAt: 2000000000000 }
 
-    await sendOtp('+393331234567', 'shop-1')
-
-    // First query: invalidate prior codes
-    expect(vi.mocked(db.query).mock.calls[0][0]).toContain('UPDATE otp_codes SET used_at')
-
-    // Second query: insert new OTP
-    expect(vi.mocked(db.query).mock.calls[1][0]).toContain('INSERT INTO otp_codes')
-    // The stored value should be a SHA-256 hash (64 hex chars), not the raw code
-    const storedCode = vi.mocked(db.query).mock.calls[1][1]?.[1] as string
-    expect(storedCode).toHaveLength(64) // SHA-256 hex = 64 chars
-    expect(storedCode).toMatch(/^[a-f0-9]+$/)
-
-    expect(vi.mocked(db.query).mock.calls[0][1]).toEqual(['+393331234567', 'shop-1'])
-    expect(vi.mocked(db.query).mock.calls[1][1]?.[3]).toBe('shop-1')
+  it('locks the same phone and shop for parallel sends through the demo inbox insert', async () => {
+    const clients = [makeMockClient([]), makeMockClient([])]
+    for (const client of clients) {
+      client.query.mockResolvedValue({ rowCount: 1 })
+      vi.mocked(db.connect).mockResolvedValueOnce(client as any)
+    }
+    await demoScope.run(scope, () => Promise.all([sendOtp(phone, shop), sendOtp(phone, shop)]))
+    for (const client of clients) {
+      const calls = client.query.mock.calls
+      expect(calls).toEqual([
+        ['BEGIN'],
+        [expect.stringContaining('pg_advisory_xact_lock'), [phone, shop]],
+        [expect.stringContaining('UPDATE otp_codes SET used_at'), [phone, shop]],
+        [expect.stringContaining('INSERT INTO otp_codes'), [phone, expect.any(String), shop]],
+        [expect.stringContaining('INSERT INTO demo_inbox'), [expect.objectContaining({ kind: 'otp' })]],
+        ['COMMIT'],
+      ])
+      expect(calls[3][1][1]).toBe(createHash('sha256').update(calls[4][1][0].code).digest('hex'))
+      expect(client.release).toHaveBeenCalledOnce()
+    }
+    expect(db.query).not.toHaveBeenCalled()
     expect(twilio).not.toHaveBeenCalled()
   })
 
+  it('rolls back the code change when the demo inbox write fails', async () => {
+    const client = makeMockClient([])
+    client.query.mockImplementation(async (sql: string) => {
+      if (sql.includes('INSERT INTO demo_inbox')) throw new Error('inbox unavailable')
+      return { rowCount: 1 }
+    })
+    vi.mocked(db.connect).mockResolvedValueOnce(client as any)
+    await expect(demoScope.run(scope, () => sendOtp(phone, shop))).rejects.toThrow('inbox unavailable')
+    expect(client.query).toHaveBeenLastCalledWith('ROLLBACK')
+    expect(client.release).toHaveBeenCalledOnce()
+  })
+
   it('rejects a foreign shop without delivering a code', async () => {
-    vi.mocked(db.query).mockResolvedValue({ rows: [], rowCount: 0 } as any)
-    await expect(sendOtp('+393331234567', 'foreign')).rejects.toThrow('SHOP_NOT_FOUND')
+    const client = makeMockClient([])
+    vi.mocked(db.connect).mockResolvedValueOnce(client as any)
+    await expect(sendOtp(phone, shop)).rejects.toThrow('SHOP_NOT_FOUND')
+    expect(client.query).toHaveBeenLastCalledWith('ROLLBACK')
+    expect(client.release).toHaveBeenCalledOnce()
     expect(twilio).not.toHaveBeenCalled()
   })
 })

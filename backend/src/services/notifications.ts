@@ -7,9 +7,11 @@ type InboxItem =
   | { kind: 'invite'; body: string; token: string }
   | { kind: 'confirmation' | 'reminder'; body: string }
 
-async function deliver(to: string, item: InboxItem) {
+type InboxWriter = { query(sql: string, values: unknown[]): Promise<unknown> }
+
+async function deliver(to: string, item: InboxItem, client: InboxWriter = db) {
   if (currentDemo()) {
-    await db.query('INSERT INTO demo_inbox (item) VALUES ($1)', [item])
+    await client.query('INSERT INTO demo_inbox (item) VALUES ($1)', [item])
     return
   }
   if (process.env.NODE_ENV === 'test' || process.env.VITEST || process.env.NODE_TEST_CONTEXT
@@ -36,8 +38,8 @@ async function deliver(to: string, item: InboxItem) {
   }
 }
 
-export function sendOtpMessage(phone: string, code: string) {
-  return deliver(phone, { kind: 'otp', code, body: `Il tuo codice Barbit: ${code}` })
+export function sendOtpMessage(phone: string, code: string, client?: InboxWriter) {
+  return deliver(phone, { kind: 'otp', code, body: `Il tuo codice Barbit: ${code}` }, client)
 }
 
 export function sendInvitation(email: string, shop: string, token: string) {

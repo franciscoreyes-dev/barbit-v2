@@ -50,7 +50,7 @@ function mockClient() {
         return { rows: [{
           shopId: schema, barberId: 'chair', slug: 'officina-barber', timezone: 'Europe/Rome',
           name: 'Matteo Villa', phone: '+390000000001', customer_id: 'customer',
-          owner_id: 'owner', barber_id: 'barber',
+          owner_id: 'owner', barber_id: 'barber', barber_active: !inactive.has(schema),
         }] }
       }
       if (sql.startsWith('INSERT INTO demo_inbox')) inboxes.get(schema)!.unshift(values[0])
@@ -177,12 +177,27 @@ describe('demo isolation', () => {
     const disabled = await app.inject({ method: 'DELETE', url, headers: headers(owner.sessionId, owner.token) })
     expect(disabled.statusCode).toBe(204)
     expect((await staff()).statusCode).toBe(401)
+    const blocked = await app.inject({
+      method: 'POST', url: '/demo/session', headers: headers(owner.sessionId), payload: { role: 'barber' },
+    })
+    expect(blocked.statusCode).toBe(409)
+    expect(blocked.json()).toEqual({ code: 'DEMO_BARBER_INACTIVE' })
+    expect((await session('customer', owner.sessionId)).role).toBe('customer')
     const returningOwner = await session('owner', barber.sessionId)
     const restored = await app.inject({
       method: 'PATCH', url, headers: headers(owner.sessionId, returningOwner.token), payload: { is_active: true },
     })
     expect(restored.statusCode).toBe(204)
     expect((await staff()).statusCode).toBe(200)
+    expect((await session('barber', owner.sessionId)).role).toBe('barber')
+  })
+
+  it('allows a visitor with an inactive barber to reset into a fresh barber session', async () => {
+    const owner = await session('owner')
+    inactive.add(owner.shopId)
+    const fresh = await session('barber', owner.sessionId, '/demo/reset')
+    expect(fresh.sessionId).not.toBe(owner.sessionId)
+    expect(fresh.role).toBe('barber')
   })
 
   it('isolates concurrent transactions and all four notification kinds, newest first', async () => {
