@@ -1,6 +1,6 @@
 # Barbit v2 integration plan
 
-The local T3 scaffold at 2723126 had no application or remote. Import 28b0560 uses tracked files from clean main d4d5b0eb2dab9ff1e14ce2ec121cfb98cdf52720, identical to the requested snapshot. The scaffold icon remained separate. Original checkouts and branches stay untouched. The subsequently requested private GitHub repository is empty.
+The local T3 scaffold at 2723126 had no application or remote. Import 28b0560 uses tracked files from clean main d4d5b0eb2dab9ff1e14ce2ec121cfb98cdf52720, identical to the requested snapshot. The scaffold icon remained separate. Original checkouts and branches stay untouched. The subsequently requested private GitHub repository was created empty.
 
 ## Baseline and decisions
 
@@ -28,4 +28,4 @@ UI routes / for role selection in demo, /explore for HomeView, /mine for MyAppoi
 
 ## Integration outcome
 
-The four isolated implementation branches started at c749173. A supplied the booking engine and synchronized its query interface with the new pool. B supplied visitor schemas and notification transport, then serialized OTP replacement and excluded inactive demo staff. C1 supplied the customer journey and its test fixture adjustment for identity-based cache keys. C2 supplied the staff layouts, controls, calendars and reports. The lead integrated the branches, corrected the maintenance connection, implemented snapshot reporting, wired both routers, added real database and browser tests and verified a clean local clone. All P0 and P1 application checks passed locally. Container startup is still blocked on the Docker engine. Public release and remote CI remain unverified.
+The four isolated implementation branches started at c749173. A supplied the booking engine and synchronized its query interface with the new pool. B supplied visitor schemas and notification transport, then serialized OTP replacement and excluded inactive demo staff. C1 supplied the customer journey and its test fixture adjustment for identity-based cache keys. C2 supplied the staff layouts, controls, calendars and reports. The lead integrated the branches, corrected the maintenance connection, implemented snapshot reporting, wired both routers, added real database and browser tests and verified a clean local clone. All P0 and P1 application checks passed locally. The [Docker Compose recheck](verification.md#docker-compose-recheck) also passed. Public release and remote CI remain unverified.

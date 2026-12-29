@@ -14,7 +14,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\demo.ps1
 
 Open [the local demo](http://127.0.0.1:54173) after the ready message. The script installs both lockfiles, caches a pinned PostgreSQL 17.12 binary in `.local`, builds both packages and creates a new temporary cluster. It reserves loopback ports 54173 (web), 53002 (API) and 55463 (database). Use Ctrl+C to stop the processes and remove that cluster. Run only on a trusted local machine. The disposable loopback database uses trust authentication.
 
-**Docker Compose.** This alternative requires Docker Engine and Compose v2 or newer. The configuration has been validated. Running the containers still needs verification on a working Docker host.
+**Docker Compose.** Requires Docker Engine and Compose v2 or newer. The [local Docker check](docs/verification.md#docker-compose-recheck) covered a fresh database, all three health checks and the browser journeys through Nginx.
 
 ```sh
 docker compose -p barbitv2 up --build --wait

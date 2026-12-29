@@ -1,6 +1,6 @@
 # Local verification record
 
-Windows x64, 28–29 December 2026. Application commit `5f216a8`. Subsequent documentation changes do not alter the runtime.
+Windows x64, 28–29 December 2026. The initial local check used `5f216a8`. See the [Docker Compose recheck](#docker-compose-recheck) for `35dc0ed` and the later working copy.
 
 ## Provenance and baseline
 
@@ -39,6 +39,26 @@ A separate local clone without hardlinks or untracked files ran `powershell.exe 
 
 A separate reviewer used a second disposable PostgreSQL cluster. On `96f1e7c` the reviewer verified the two-customer race, one matching appointment across three roles, 50 concurrent isolated reads, reset scope and the cancellation threshold down to one millisecond. They reproduced simultaneous active OTPs, inactive barber role access, reserved shop slugs and invalid report filters. A second review on `29ceed5` confirmed the fixes and passed all seven integration cases then present. The additional ordinary-mode test now checks the inactive staff login issue raised in that review, independent of protected route authorization.
 
+## Docker Compose recheck
+
+On 29 December 2026, Docker Engine 29.10.2 and Compose 5.8.1 ran on WSL 2 with the Windows hypervisor active. The earlier HTTP 500 was resolved. Both runs used a disposable Compose project, loopback port 54386 and simulated notifications. PostgreSQL 17.12, Fastify and Nginx passed their health checks. The runtime contained all 16 SQL files and applied them to a fresh database with `btree_gist` 1.7.
+
+| Source tested | Result |
+|---|---|
+| Working copy based on `35dc0ed`, including local UI and test changes | Both builds and type checks passed. Frontend lint passed. Linux test containers passed 368 backend, 36 frontend and 8 PostgreSQL integration tests. Chromium passed 8/8 browser tests through Nginx. |
+| Tracked files only, exported from `35dc0ed` | After tearing down the first stack, Compose rebuilt and started all services. The new database had 16 migrations and zero visitor schemas before testing. All 6 browser tests in that commit passed through Nginx. |
+
+To repeat the browser check from PowerShell, use a unique project name and an unused port. Install Playwright's browser with `npx playwright install chromium` from the frontend directory if needed.
+
+```powershell
+$env:BARBIT_PORT = '54386'
+$env:WEB_URL = "http://127.0.0.1:$env:BARBIT_PORT"
+docker compose -p barbitv2check up --build --wait --wait-timeout 120
+npm ci --prefix frontend
+npm run e2e --prefix frontend
+docker compose -p barbitv2check down
+```
+
 ## Release status
 
-Local showcase verified. Container execution and remote Linux CI remain outstanding. The private destination was created empty on request. No source was pushed. There is no verified public site.
+Local showcase and Docker Compose verified. Remote CI and public hosting were not verified in these checks.
