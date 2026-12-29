@@ -18,6 +18,22 @@ async function check(page:Page, name?:string) {
   }
 }
 
+async function checkCover(page: Page) {
+  const cover = page.locator('.studio-gallery')
+  await expect(cover).toBeVisible()
+  await expect.poll(() => cover.evaluate(el => {
+    const rect = el.getBoundingClientRect()
+    const header = document.querySelector('.app-head')!.getBoundingClientRect()
+    const stacked = innerWidth <= 850
+    return Math.max(
+      Math.abs(rect.left), Math.abs(rect.top - header.bottom),
+      Math.abs(rect.width - document.documentElement.clientWidth / (stacked ? 1 : 2)),
+      Math.abs(rect.height - (innerHeight - header.height) / (stacked ? 2 : 1)),
+    )
+  })).toBeLessThan(1)
+  await expect(cover).toHaveCSS('border-radius', '0px')
+}
+
 async function chooseService(page:Page) {
   const next = button(page, /Choose date & time/)
   await expect(next).toBeDisabled()
@@ -33,6 +49,7 @@ async function begin(page:Page) {
   await page.goto('/')
   await button(page,/^Customer/).click()
   await link(page,/Officina Barber/).click()
+  await checkCover(page)
   await chooseService(page)
   await page.locator('#booking-date').fill(dateInMilan(4))
   await expect(button(page,'09:00')).toBeVisible()
@@ -50,6 +67,7 @@ for (const width of [360,768,1440]) {
     await page.setViewportSize({width,height:width===360?800:900})
     await page.goto('/')
     await expect(button(page,/^Customer/)).toBeVisible()
+    await checkCover(page)
     await check(page,'roles-'+width)
     await page.keyboard.press('Tab')
     await expect(link(page,'Barbit')).toBeFocused()

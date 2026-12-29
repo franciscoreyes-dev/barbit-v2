@@ -19,25 +19,41 @@
 .shop-book strong { border-left: 1px solid color-mix(in srgb, currentColor 40%, transparent) }
 @media (max-width: 850px) { .studio-photo { object-position: center 62% } }
 @media (max-width: 560px) { .studio-controls { top: 12px; right: 12px } }
-[data-design=Cobalt] .studio-layout {
-  width: var(--content-width);
-  margin-inline: auto;
-  margin-bottom: var(--space-12);
+/* Both single covers and shop galleries share the space below the live header. */
+[data-design=Cobalt] .photo-split {
+  --view-height: calc(100dvh - var(--header-height, 82px));
   display: grid;
-  grid-template-columns: minmax(0,.92fr) minmax(0,1fr);
-  gap: var(--space-16);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: 100%;
+  max-width: none;
+  gap: 0;
+  margin: 0;
   padding: 0;
-  margin-top: var(--space-12);
 }
-[data-design=Cobalt] .studio-gallery {
-  border-radius: var(--radius);
-  padding: 88px var(--space-10) var(--space-10);
-  background: var(--ink);
+[data-design=Cobalt] .photo-split > section {
+  align-self: center;
+  width: min(580px, 86%);
+  margin-inline: auto;
+  padding-block: clamp(32px, 5vh, 64px);
 }
-[data-design=Cobalt] .studio-photo { filter: grayscale(1); transition: opacity .42s ease-in-out }
+[data-design=Cobalt] .photo-split > .studio-gallery {
+  position: sticky;
+  top: var(--header-height, 82px);
+  align-self: start;
+  min-height: var(--view-height);
+  border-radius: 0;
+  padding: 88px clamp(32px, 4vw, 80px) clamp(36px, 7vh, 80px);
+  background: color-mix(in srgb, var(--accent) 78%, var(--ink));
+}
+[data-design=Cobalt] .studio-photo {
+  z-index: -3;
+  mix-blend-mode: luminosity;
+  transition: opacity .42s ease-in-out;
+}
 [data-design=Cobalt] .studio-photo[aria-hidden=true] { opacity: 0 }
 [data-design=Cobalt] .studio-gallery::after {
-  background: linear-gradient(165deg, transparent 18%, #090e2999 58%, #0a1039ed);
+  z-index: -2;
+  background: linear-gradient(165deg, #304ffe14 15%, #0c1a6340 55%, #070d3be6);
 }
 [data-design=Cobalt] .studio-gallery h1 { font: var(--display-type); letter-spacing: -.045em }
 [data-design=Cobalt] .shop-location {
@@ -59,7 +75,6 @@
 [data-design=Cobalt] .studio-controls button:hover { background: #ffffff21 }
 [data-design=Cobalt] .studio-controls button:active { background: #ffffff38 }
 [data-design=Cobalt] .studio-layout h2 { font: var(--heading-type); letter-spacing: -.028em; margin-bottom: var(--space-4) }
-[data-design=Cobalt] .studio-layout section { padding: 0 }
 [data-design=Cobalt] .choice-grid + h2 { margin-top: var(--space-8) }
 [data-design=Cobalt] .choice-notice { font: var(--detail-type); color: var(--muted); margin: 0 0 var(--space-4) }
 [data-design=Cobalt] .shop-book {
@@ -161,20 +176,25 @@
 [data-design=Cobalt] .studio-gallery :focus-visible { outline-color: white; box-shadow: 0 0 0 3px #172da4 }
 
 @media (max-width: 1050px) {
-  [data-design=Cobalt] .studio-layout { gap: var(--space-8) }
-  [data-design=Cobalt] .studio-gallery { padding-inline: var(--space-6) }
+  [data-design=Cobalt] .photo-split > section { width: 90% }
+  [data-design=Cobalt] .photo-split > .studio-gallery { padding-inline: var(--space-6) }
   .choice-card { padding: var(--space-4); column-gap: var(--space-2) }
   .choice-card:has(.shop-portrait) { padding: var(--space-3) }
   .choice-card .shop-portrait { width: 36px }
 }
 @media (max-width: 850px) {
-  [data-design=Cobalt] .studio-layout { grid-template-columns: minmax(0,1fr); gap: var(--space-6); margin-top: var(--space-5) }
-  [data-design=Cobalt] .studio-gallery { min-height: 220px; padding: 80px var(--space-6) var(--space-6) }
+  [data-design=Cobalt] .photo-split { grid-template-columns: minmax(0, 1fr) }
+  [data-design=Cobalt] .photo-split > section { width: var(--content-width); padding-block: 24px 36px }
+  [data-design=Cobalt] .photo-split > .studio-gallery {
+    position: relative;
+    top: auto;
+    min-height: calc(var(--view-height) / 2);
+    padding: 80px calc((100% - var(--content-width)) / 2) 28px;
+  }
   [data-design=Cobalt] .choice-grid + h2 { margin-top: var(--space-6) }
 }
 @media (max-width: 560px) {
-  [data-design=Cobalt] .studio-layout { gap: var(--space-5); margin-bottom: var(--space-8) }
-  [data-design=Cobalt] .studio-gallery { min-height: 168px; padding: 76px var(--space-4) var(--space-4) }
+  [data-design=Cobalt] .photo-split > .studio-gallery { padding-block: 76px 24px }
   [data-design=Cobalt] .shop-location { margin-top: var(--space-2) }
   [data-design=Cobalt] .studio-layout h2 { margin-bottom: var(--space-3) }
   [data-design=Cobalt] .shop-book { margin-top: var(--space-5) }

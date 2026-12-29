@@ -65,6 +65,7 @@
 
 @media (forced-colors: none) {
   :is(.cobalt-action, [data-design=Cobalt] .shop-book):not(:disabled)::before,
+  [data-design=Cobalt] .studio-gallery::before,
   .choice-card :checked ~ .choice-indicator::before {
     --grain-strength: var(--grain-action);
     --grain-blend: soft-light;
@@ -87,7 +88,7 @@
       mix-blend-mode: var(--grain-blend, normal);
     }
   }
-  [data-design=Cobalt] .studio-gallery::before, .grain-photo::before {
+  .grain-photo::before {
     --grain-strength: var(--grain-photo);
     --grain-blend: soft-light;
   }

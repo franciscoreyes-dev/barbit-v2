@@ -118,12 +118,6 @@ button[data-feedback=error] { color: #a61729; background: #fff1f3; box-shadow: i
 .role-switch button[aria-pressed=true] { color: #243eda; background: var(--wash) }
 .tools { gap: 4px }
 .tools > :last-child { border: 1px solid var(--line); background: white }
-.photo-split {
-  display: grid; grid-template-columns: minmax(0,.92fr) minmax(0,1fr);
-  gap: clamp(32px,5vw,64px); margin-block: 48px;
-}
-.photo-split > section { align-self: center; padding-block: 32px }
-.photo-split .studio-gallery { min-height: 540px }
 .photo-split .studio-gallery .cover-title { font: var(--display-type); letter-spacing: -.045em; text-wrap: balance }
 .role-list { display: grid; gap: 12px; margin-top: 28px }
 .role-list button {
@@ -137,9 +131,6 @@ button[data-feedback=error] { color: #a61729; background: #fff1f3; box-shadow: i
 .role-list button:is(:hover,:focus-visible) { border-color: var(--accent); background: var(--wash) }
 .role-list button:is(:hover,:focus-visible) .role-icon { background: white }
 @media (max-width:850px) {
-  .photo-split { grid-template-columns: minmax(0,1fr); gap: 24px; margin-block: 20px 36px }
-  .photo-split > section { padding: 0 }
-  .photo-split .studio-gallery { min-height: 180px; padding-top: 48px }
   .head-row { min-height: 68px; flex-wrap: wrap; gap: 6px; padding: 10px 0 }
   .role-switch { flex: 1 0 100%; order: 3 }
   .head-row .role-switch button { flex: 1; padding-inline: 5px }
@@ -151,7 +142,6 @@ button[data-feedback=error] { color: #a61729; background: #fff1f3; box-shadow: i
   .tools { gap: 0 }
   .role-list { margin-top: 20px }
   .role-list button { gap: 12px; padding: 14px }
-  .photo-split .studio-gallery { min-height: 144px }
 }
 
 :root {
@@ -260,7 +250,6 @@ button[data-feedback=error] { color: #a61729; background: #fff1f3; box-shadow: i
   .head-row:has(.role-switch) { display: grid; grid-template-columns: 1fr auto 1fr }
   .head-row .wordmark { justify-self: start }
   .head-row .tools { justify-self: end }
-  .studio-layout .studio-gallery { position: sticky; top: calc(var(--header-height, 83px) + 24px); max-height: 700px }
 }
 
 /* Keep the button's intrinsic width across translated status changes. */

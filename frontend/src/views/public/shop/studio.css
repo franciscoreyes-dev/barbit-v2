@@ -187,6 +187,11 @@
 [data-design=Cobalt] :is(.studio-layout, .shop-empty) {
   grid-area: 2 / 1;
   align-self: start;
+}
+@media (max-width: 560px) {
+  .shop-study[data-design=Cobalt] { --header-height: 68px }
+}
+[data-design=Cobalt] .shop-empty {
   width: var(--content-width);
   margin-bottom: var(--space-12);
 }

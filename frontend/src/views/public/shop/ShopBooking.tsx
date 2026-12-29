@@ -58,7 +58,7 @@ export default function ShopBooking({ shop, barbers, onBook, backLink }: ShopPro
   const { barber, services, service } = resolveSelection(barbers, selection)
   const teamLabel = t('Choose your barber', 'Scegli il barbiere')
   const serviceLabel = t('Select a service', 'Scegli il servizio')
-  return <div className="studio-layout">
+  return <div className="studio-layout photo-split">
     <Gallery shop={shop} backLink={backLink} />
     <section>
       <h2>{teamLabel}</h2>

@@ -7,7 +7,7 @@ export function PhotoSplit({ title, photo = chairs, children }: {
   children: ReactNode
 }) {
   return (
-    <main className="frame-width photo-split">
+    <main className="photo-split">
       <div className="studio-gallery">
         <img src={photo} className="studio-photo" alt="" />
         <p className="cover-title">{title}</p>
