@@ -23,7 +23,10 @@ afterEach(() => { mode.demo = true })
 vi.mock('@/lib/demo', () => ({
   get isDemo() { return mode.demo },
   getDemo: () => mode.demo ? { sessionId: 'visitor', shopId: 'shop', slug: 'officina', barberId: 'first', role: 'customer', token: 'demo' } : null,
-  customerToken: () => 'verified',
+  customerToken: () => {
+    const encode = (claims: object) => btoa(JSON.stringify(claims)).replace(/=+$/, '')
+    return `${encode({ alg: 'none' })}.${encode({ customerId: 'verified' })}.`
+  },
   selectedDay: vi.fn(),
   saveCustomer: vi.fn(),
 }))
