@@ -1,6 +1,7 @@
 import 'dotenv/config'
 import { registerDemo } from './demo'
 import Fastify from 'fastify'
+import rateLimit from '@fastify/rate-limit'
 import cors from '@fastify/cors'
 import { authRoutes } from './routes/auth'
 import { inviteRoutes } from './routes/invite'
@@ -33,14 +34,27 @@ export function buildApp() {
   })
 
   app.get('/health', async () => ({ status: 'ok' }))
-  if (process.env.DEMO_MODE === 'true') registerDemo(app)
-  app.register(authRoutes, { prefix: '/auth' })
-  app.register(inviteRoutes)
-  app.register(shopRoutes)
-  app.register(barberRoutes)
-  app.register(serviceRoutes)
-  app.register(availabilityRoutes)
-  app.register(appointmentRoutes)
+  app.register(rateLimit, {
+    timeWindow: '1 minute',
+    keyGenerator: req => req.ip + ':' + req.routeOptions.url,
+    max: req => {
+      const url = req.routeOptions.url
+      if (url === '/demo/session' || url === '/demo/reset') return 30
+      if (url?.startsWith('/auth/') || url === '/barbers/invite') return 15
+      return 240
+    },
+    errorResponseBuilder: () => new AppError('RATE_LIMITED', 429),
+  })
+  app.register(async routes => {
+    if (process.env.DEMO_MODE === 'true') registerDemo(routes)
+    routes.register(authRoutes, { prefix: '/auth' })
+    routes.register(inviteRoutes)
+    routes.register(shopRoutes)
+    routes.register(barberRoutes)
+    routes.register(serviceRoutes)
+    routes.register(availabilityRoutes)
+    routes.register(appointmentRoutes)
+  })
 
   return app
 }

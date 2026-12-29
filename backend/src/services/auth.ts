@@ -61,7 +61,11 @@ export async function registerOwner(data: RegisterInput) {
 
 export async function login(email: string, password: string) {
   const res = await db.query(
-    `SELECT id, email, password_hash, role, shop_id, is_active FROM users WHERE email = $1`,
+    `SELECT u.id, u.email, u.password_hash, u.role, u.shop_id,
+       u.is_active AND (u.role = 'owner' OR EXISTS (
+         SELECT 1 FROM barbers b WHERE b.user_id = u.id AND b.shop_id = u.shop_id AND b.is_active
+       )) AS is_active
+     FROM users u WHERE u.email = $1`,
     [email]
   )
   const user = res.rows[0]
