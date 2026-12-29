@@ -1,0 +1,434 @@
+openapi: 3.0.3
+info:
+  title: Barbit
+  version: 2.0.0
+  description: |
+    Use the Fastify origin directly or prefix paths with /api behind Compose.
+    In demo mode all operations except health and the first session request require
+    X-Demo-Session. Protected operations additionally require a matching Bearer JWT.
+    In ordinary mode omit the visitor header. Demo routes are absent.
+    Dates are shop-local. Instants require an explicit offset. Money is in EUR.
+paths:
+  /health:
+    get:
+      summary: "Liveness"
+      security: []
+      responses:
+        '200': {"description":"Success","content":{"application/json":{"schema":{"type":"object","required":["status"],"properties":{"status":{"type":"string","enum":["ok"]}}}}}}
+        'default': {"$ref":"#/components/responses/Failure"}
+  /demo/session:
+    post:
+      summary: "Create a visitor or switch role with the current visitor header"
+      security: [{},{"Visitor":[]}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"type":"object","required":["role"],"properties":{"role":{"type":"string","enum":["customer","barber","owner"]}}}}}}
+      responses:
+        '200': {"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/DemoSession"}}}}
+        '409': {"description":"DEMO_BARBER_INACTIVE","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        'default': {"$ref":"#/components/responses/Failure"}
+  /demo/reset:
+    post:
+      summary: "Rotate this visitor and rebuild their shop"
+      security: [{"Visitor":[]}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"type":"object","required":["role"],"properties":{"role":{"type":"string","enum":["customer","barber","owner"]}}}}}}
+      responses:
+        '200': {"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/DemoSession"}}}}
+        '409': {"description":"DEMO_BARBER_INACTIVE","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        'default': {"$ref":"#/components/responses/Failure"}
+  /demo/inbox:
+    get:
+      summary: "Local messages newest first"
+      security: [{"Visitor":[]}]
+      responses:
+        '200': {"description":"Success","content":{"application/json":{"schema":{"type":"array","items":{"type":"object","required":["kind","body"],"properties":{"kind":{"type":"string","enum":["otp","invite","confirmation","reminder"]},"body":{"type":"string"},"code":{"type":"string"},"token":{"type":"string"}}}}}}}
+        'default': {"$ref":"#/components/responses/Failure"}
+  /auth/register:
+    post:
+      summary: "Ordinary mode only. Register an owner"
+      security: []
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"type":"object","required":["email","password","shopName","shopCity","ownerName"],"properties":{"email":{"type":"string"},"password":{"type":"string"},"shopName":{"type":"string"},"shopCity":{"type":"string"},"ownerName":{"type":"string"}}}}}}
+      responses:
+        '201': {"description":"Created","content":{"application/json":{"schema":{"type":"object","required":["token"],"properties":{"token":{"type":"string"}}}}}}
+        'default': {"$ref":"#/components/responses/Failure"}
+  /auth/login:
+    post:
+      summary: "Ordinary mode only. Sign in as staff"
+      security: []
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"type":"object","required":["email","password"],"properties":{"email":{"type":"string"},"password":{"type":"string"}}}}}}
+      responses:
+        '200': {"description":"Success","content":{"application/json":{"schema":{"type":"object","required":["token"],"properties":{"token":{"type":"string"}}}}}}
+        'default': {"$ref":"#/components/responses/Failure"}
+  /auth/otp/send:
+    post:
+      summary: "Send a shop-specific code"
+      security: [{},{"Visitor":[]}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"type":"object","required":["shopId","phone"],"properties":{"shopId":{"type":"string","format":"uuid"},"phone":{"type":"string","minLength":10,"maxLength":20}}}}}}
+      responses:
+        '200': {"description":"Success","content":{"application/json":{"schema":{"type":"object","required":["ok"],"properties":{"ok":{"type":"boolean"}}}}}}
+        'default': {"$ref":"#/components/responses/Failure"}
+  /auth/otp/verify:
+    post:
+      summary: "Consume a six-digit code and issue a customer JWT"
+      security: [{},{"Visitor":[]}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"type":"object","required":["phone","shopId","code"],"properties":{"shopId":{"type":"string","format":"uuid"},"phone":{"type":"string","minLength":10,"maxLength":20},"code":{"type":"string","pattern":"^[0-9]{6}$"},"name":{"type":"string"}}}}}}
+      responses:
+        '200': {"description":"Success","content":{"application/json":{"schema":{"type":"object","required":["token"],"properties":{"token":{"type":"string"}}}}}}
+        'default': {"$ref":"#/components/responses/Failure"}
+  /shops/search:
+    get:
+      summary: "Search by name or city"
+      security: [{},{"Visitor":[]}]
+      parameters: [{"name":"q","in":"query","required":false,"schema":{"type":"string"}},{"name":"city","in":"query","required":false,"schema":{"type":"string"}}]
+      responses:
+        '200': {"description":"Success","content":{"application/json":{"schema":{"type":"array","items":{"type":"object","required":["id","name","slug","city","address"],"properties":{"id":{"type":"string","format":"uuid"},"name":{"type":"string"},"slug":{"type":"string"},"city":{"type":"string","nullable":true},"address":{"type":"string","nullable":true}}}}}}}
+        'default': {"$ref":"#/components/responses/Failure"}
+  /shops/mine:
+    get:
+      summary: "Shop for the authenticated staff member"
+      security: [{"Bearer":[]},{"Visitor":[],"Bearer":[]}]
+      responses:
+        '200': {"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Shop"}}}}
+        'default': {"$ref":"#/components/responses/Failure"}
+  /shops/{slug}:
+    get:
+      summary: "Shop and active team"
+      security: [{},{"Visitor":[]}]
+      parameters: [{"name":"slug","in":"path","required":true,"schema":{"type":"string"}}]
+      responses:
+        '200': {"description":"Success","content":{"application/json":{"schema":{"type":"object","required":["shop","barbers"],"properties":{"shop":{"$ref":"#/components/schemas/Shop"},"barbers":{"type":"array","items":{"$ref":"#/components/schemas/Barber"}}}}}}}
+        'default': {"$ref":"#/components/responses/Failure"}
+  /shops/{id}:
+    patch:
+      summary: "Owner. Update contact details or IANA time zone"
+      security: [{"Bearer":[]},{"Visitor":[],"Bearer":[]}]
+      parameters: [{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"name":{"type":"string"},"address":{"type":"string"},"city":{"type":"string"},"email":{"type":"string"},"phone":{"type":"string"},"timezone":{"type":"string"}}}}}}
+      responses:
+        '204': {"description":"No content"}
+        '409': {"description":"SLUG_TAKEN","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        'default': {"$ref":"#/components/responses/Failure"}
+  /shops/{shopId}/barbers:
+    get:
+      summary: "List staff profiles including inactive records"
+      security: [{},{"Visitor":[]}]
+      parameters: [{"name":"shopId","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}]
+      responses:
+        '200': {"description":"Success","content":{"application/json":{"schema":{"type":"array","items":{"$ref":"#/components/schemas/Barber"}}}}}
+        'default': {"$ref":"#/components/responses/Failure"}
+  /shops/{id}/stats:
+    get:
+      summary: "Owner. Inclusive business dates and optional comma-separated barber UUIDs"
+      security: [{"Bearer":[]},{"Visitor":[],"Bearer":[]}]
+      parameters: [{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}},{"name":"from","in":"query","required":true,"schema":{"type":"string","format":"date"}},{"name":"to","in":"query","required":true,"schema":{"type":"string","format":"date"}},{"name":"barberIds","in":"query","required":false,"schema":{"type":"string"}}]
+      responses:
+        '200': {"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Stats"}}}}
+        'default': {"$ref":"#/components/responses/Failure"}
+  /barbers/invite:
+    post:
+      summary: "Owner. Invite a team member"
+      security: [{"Bearer":[]},{"Visitor":[],"Bearer":[]}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"type":"object","required":["email"],"properties":{"email":{"type":"string"}}}}}}
+      responses:
+        '200': {"description":"Success","content":{"application/json":{"schema":{"type":"object","required":["ok"],"properties":{"ok":{"type":"boolean"}}}}}}
+        'default': {"$ref":"#/components/responses/Failure"}
+  /invite/{token}:
+    get:
+      summary: "Read an unused invitation"
+      security: [{},{"Visitor":[]}]
+      parameters: [{"name":"token","in":"path","required":true,"schema":{"type":"string"}}]
+      responses:
+        '200': {"description":"Success","content":{"application/json":{"schema":{"type":"object","required":["shopName","email"],"properties":{"shopName":{"type":"string"},"email":{"type":"string"}}}}}}
+        'default': {"$ref":"#/components/responses/Failure"}
+  /invite/{token}/accept:
+    post:
+      summary: "Activate the invited account"
+      security: [{},{"Visitor":[]}]
+      parameters: [{"name":"token","in":"path","required":true,"schema":{"type":"string"}}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"type":"object","required":["name","password"],"properties":{"name":{"type":"string"},"password":{"type":"string"}}}}}}
+      responses:
+        '201': {"description":"Created","content":{"application/json":{"schema":{"type":"object","required":["token"],"properties":{"token":{"type":"string"}}}}}}
+        'default': {"$ref":"#/components/responses/Failure"}
+  /barbers/{id}:
+    patch:
+      summary: "Staff profile. Only owners can change active status"
+      security: [{"Bearer":[]},{"Visitor":[],"Bearer":[]}]
+      parameters: [{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"name":{"type":"string"},"avatar_url":{"type":"string"},"is_active":{"type":"boolean"}}}}}}
+      responses:
+        '204': {"description":"No content"}
+        'default': {"$ref":"#/components/responses/Failure"}
+    delete:
+      summary: "Owner. Deactivate a barber"
+      security: [{"Bearer":[]},{"Visitor":[],"Bearer":[]}]
+      parameters: [{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}]
+      responses:
+        '204': {"description":"No content"}
+        'default': {"$ref":"#/components/responses/Failure"}
+  /service-catalog:
+    get:
+      summary: "Service templates"
+      security: [{},{"Visitor":[]}]
+      responses:
+        '200': {"description":"Success","content":{"application/json":{"schema":{"type":"array","items":{"type":"object","required":["id","name","category","default_duration_minutes"],"properties":{"id":{"type":"string","format":"uuid"},"name":{"type":"string"},"category":{"type":"string","nullable":true},"default_duration_minutes":{"type":"integer"}}}}}}}
+        'default': {"$ref":"#/components/responses/Failure"}
+  /barbers/{id}/services:
+    get:
+      summary: "List services and active flags"
+      security: [{},{"Visitor":[]}]
+      parameters: [{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}]
+      responses:
+        '200': {"description":"Success","content":{"application/json":{"schema":{"type":"array","items":{"$ref":"#/components/schemas/Service"}}}}}
+        'default': {"$ref":"#/components/responses/Failure"}
+    post:
+      summary: "Staff. Create a service"
+      security: [{"Bearer":[]},{"Visitor":[],"Bearer":[]}]
+      parameters: [{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"type":"object","required":["name","duration_minutes"],"properties":{"name":{"type":"string"},"duration_minutes":{"type":"integer","minimum":1,"maximum":1440},"price":{"type":"number","exclusiveMinimum":true,"minimum":0},"service_catalog_id":{"type":"string","format":"uuid"}}}}}}
+      responses:
+        '201': {"description":"Created","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Service"}}}}
+        'default': {"$ref":"#/components/responses/Failure"}
+  /barbers/{id}/services/{serviceId}:
+    patch:
+      summary: "Staff. Change service terms for new bookings"
+      security: [{"Bearer":[]},{"Visitor":[],"Bearer":[]}]
+      parameters: [{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}},{"name":"serviceId","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"name":{"type":"string"},"duration_minutes":{"type":"integer","minimum":1,"maximum":1440},"price":{"type":"number","exclusiveMinimum":true,"minimum":0}}}}}}
+      responses:
+        '204': {"description":"No content"}
+        'default': {"$ref":"#/components/responses/Failure"}
+    delete:
+      summary: "Staff. Deactivate a service"
+      security: [{"Bearer":[]},{"Visitor":[],"Bearer":[]}]
+      parameters: [{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}},{"name":"serviceId","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}]
+      responses:
+        '204': {"description":"No content"}
+        'default': {"$ref":"#/components/responses/Failure"}
+  /barbers/{id}/services/{serviceId}/permanent:
+    delete:
+      summary: "Staff. Delete an unused service"
+      security: [{"Bearer":[]},{"Visitor":[],"Bearer":[]}]
+      parameters: [{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}},{"name":"serviceId","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}]
+      responses:
+        '204': {"description":"No content"}
+        '409': {"description":"SERVICE_HAS_APPOINTMENTS","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        'default': {"$ref":"#/components/responses/Failure"}
+  /barbers/{id}/services/{serviceId}/reactivate:
+    post:
+      summary: "Staff. Reactivate service"
+      security: [{"Bearer":[]},{"Visitor":[],"Bearer":[]}]
+      parameters: [{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}},{"name":"serviceId","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}]
+      responses:
+        '204': {"description":"No content"}
+        'default': {"$ref":"#/components/responses/Failure"}
+  /barbers/{id}/schedule:
+    get:
+      summary: "Weekly shop-local hours"
+      security: [{},{"Visitor":[]}]
+      parameters: [{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}]
+      responses:
+        '200': {"description":"Success","content":{"application/json":{"schema":{"type":"array","items":{"$ref":"#/components/schemas/Schedule"}}}}}
+        'default': {"$ref":"#/components/responses/Failure"}
+    put:
+      summary: "Staff. Replace seven distinct weekdays"
+      security: [{"Bearer":[]},{"Visitor":[],"Bearer":[]}]
+      parameters: [{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"type":"object","required":["days"],"properties":{"days":{"type":"array","items":{"$ref":"#/components/schemas/Schedule"},"minItems":7,"maxItems":7}}}}}}
+      responses:
+        '204': {"description":"No content"}
+        'default': {"$ref":"#/components/responses/Failure"}
+  /barbers/{id}/exceptions:
+    get:
+      summary: "Staff. Shop-local exceptions"
+      security: [{"Bearer":[]},{"Visitor":[],"Bearer":[]}]
+      parameters: [{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}},{"name":"from","in":"query","required":false,"schema":{"type":"string","format":"date"}},{"name":"to","in":"query","required":false,"schema":{"type":"string","format":"date"}}]
+      responses:
+        '200': {"description":"Success","content":{"application/json":{"schema":{"type":"array","items":{"$ref":"#/components/schemas/Exception"}}}}}
+        'default': {"$ref":"#/components/responses/Failure"}
+    post:
+      summary: "Staff. Replace hours for one date or close the day"
+      security: [{"Bearer":[]},{"Visitor":[],"Bearer":[]}]
+      parameters: [{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Exception"}}}}
+      responses:
+        '201': {"description":"Created"}
+        'default': {"$ref":"#/components/responses/Failure"}
+  /barbers/{id}/exceptions/{date}:
+    delete:
+      summary: "Staff. Restore the usual schedule"
+      security: [{"Bearer":[]},{"Visitor":[],"Bearer":[]}]
+      parameters: [{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}},{"name":"date","in":"path","required":true,"schema":{"type":"string","format":"date"}}]
+      responses:
+        '204': {"description":"No content"}
+        'default': {"$ref":"#/components/responses/Failure"}
+  /barbers/{id}/slots:
+    get:
+      summary: "Available starts for a local business date"
+      security: [{},{"Visitor":[]}]
+      parameters: [{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}},{"name":"date","in":"query","required":true,"schema":{"type":"string","format":"date"}},{"name":"serviceId","in":"query","required":true,"schema":{"type":"string","format":"uuid"}}]
+      responses:
+        '200': {"description":"Success","content":{"application/json":{"schema":{"type":"array","items":{"type":"string","format":"date-time"}}}}}
+        'default': {"$ref":"#/components/responses/Failure"}
+  /appointments:
+    post:
+      summary: "Customer. Book an available instant"
+      security: [{"Bearer":[]},{"Visitor":[],"Bearer":[]}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"type":"object","required":["barberId","serviceId","startTime"],"properties":{"barberId":{"type":"string","format":"uuid"},"serviceId":{"type":"string","format":"uuid"},"startTime":{"type":"string","format":"date-time"}}}}}}
+      responses:
+        '201': {"description":"Created","content":{"application/json":{"schema":{"type":"object","required":["id","start_time","end_time"],"properties":{"id":{"type":"string","format":"uuid"},"start_time":{"type":"string","format":"date-time"},"end_time":{"type":"string","format":"date-time"}}}}}}
+        '409': {"description":"SLOT_TAKEN. Refresh available starts before retrying.","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        'default': {"$ref":"#/components/responses/Failure"}
+  /appointments/mine:
+    get:
+      summary: "Customer. Include cancelled and historical appointments"
+      security: [{"Bearer":[]},{"Visitor":[],"Bearer":[]}]
+      responses:
+        '200': {"description":"Success","content":{"application/json":{"schema":{"type":"array","items":{"$ref":"#/components/schemas/Appointment"}}}}}
+        'default': {"$ref":"#/components/responses/Failure"}
+  /appointments/{id}:
+    delete:
+      summary: "Customer. Cancel at least twelve hours ahead"
+      security: [{"Bearer":[]},{"Visitor":[],"Bearer":[]}]
+      parameters: [{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}]
+      responses:
+        '204': {"description":"No content"}
+        '409': {"description":"CANCELLATION_TOO_LATE, APPOINTMENT_ALREADY_CANCELLED or INVALID_STATUS_TRANSITION","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        'default': {"$ref":"#/components/responses/Failure"}
+  /appointments/{id}/status:
+    patch:
+      summary: "Staff. Record the outcome after the appointment ends"
+      security: [{"Bearer":[]},{"Visitor":[],"Bearer":[]}]
+      parameters: [{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"type":"object","required":["status"],"properties":{"status":{"type":"string","enum":["completed","no_show"]}}}}}}
+      responses:
+        '204': {"description":"No content"}
+        '409': {"description":"INVALID_STATUS_TRANSITION","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        'default': {"$ref":"#/components/responses/Failure"}
+  /shops/{id}/appointments:
+    get:
+      summary: "Owner. Non-cancelled appointments on a shop day"
+      security: [{"Bearer":[]},{"Visitor":[],"Bearer":[]}]
+      parameters: [{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}},{"name":"date","in":"query","required":true,"schema":{"type":"string","format":"date"}}]
+      responses:
+        '200': {"description":"Success","content":{"application/json":{"schema":{"type":"array","items":{"$ref":"#/components/schemas/Appointment"}}}}}
+        'default': {"$ref":"#/components/responses/Failure"}
+  /barbers/{id}/appointments:
+    get:
+      summary: "Staff. Non-cancelled appointments on a shop day"
+      security: [{"Bearer":[]},{"Visitor":[],"Bearer":[]}]
+      parameters: [{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}},{"name":"date","in":"query","required":true,"schema":{"type":"string","format":"date"}}]
+      responses:
+        '200': {"description":"Success","content":{"application/json":{"schema":{"type":"array","items":{"$ref":"#/components/schemas/Appointment"}}}}}
+        'default': {"$ref":"#/components/responses/Failure"}
+components:
+  securitySchemes:
+    Visitor: {type: apiKey, in: header, name: X-Demo-Session}
+    Bearer: {type: http, scheme: bearer, bearerFormat: JWT}
+  responses:
+    Failure:
+      description: Invalid input (422), authentication (401), forbidden (403), absent (404), conflict (409), expired (410), throttled (429) or server error.
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+  schemas:
+    Error:
+      type: object
+      required: ["code"]
+      properties:
+        code: {"type":"string"}
+    DemoSession:
+      type: object
+      required: ["sessionId","role","token","shopId","slug","barberId","phone","name","timezone","expiresAt"]
+      properties:
+        sessionId: {"type":"string"}
+        role: {"type":"string","enum":["customer","barber","owner"]}
+        token: {"type":"string"}
+        shopId: {"type":"string","format":"uuid"}
+        slug: {"type":"string"}
+        barberId: {"type":"string","format":"uuid"}
+        phone: {"type":"string"}
+        name: {"type":"string"}
+        timezone: {"type":"string"}
+        expiresAt: {"type":"string","format":"date-time"}
+    Shop:
+      type: object
+      required: ["id","name","slug","timezone","city","address","phone","email"]
+      properties:
+        id: {"type":"string","format":"uuid"}
+        name: {"type":"string"}
+        slug: {"type":"string"}
+        timezone: {"type":"string"}
+        city: {"type":"string","nullable":true}
+        address: {"type":"string","nullable":true}
+        phone: {"type":"string","nullable":true}
+        email: {"type":"string","nullable":true}
+    Service:
+      type: object
+      required: ["id","name","duration_minutes"]
+      properties:
+        id: {"type":"string","format":"uuid"}
+        name: {"type":"string"}
+        price: {"type":"string","nullable":true}
+        duration_minutes: {"type":"integer"}
+        is_active: {"type":"boolean"}
+    Barber:
+      type: object
+      required: ["id","user_id","name","avatar_url","is_active","services"]
+      properties:
+        id: {"type":"string","format":"uuid"}
+        user_id: {"type":"string","format":"uuid"}
+        name: {"type":"string"}
+        avatar_url: {"type":"string","nullable":true}
+        is_active: {"type":"boolean"}
+        services: {"type":"array","items":{"$ref":"#/components/schemas/Service"}}
+    Appointment:
+      type: object
+      required: ["id","start_time","end_time","status","service_name"]
+      properties:
+        id: {"type":"string","format":"uuid"}
+        start_time: {"type":"string","format":"date-time"}
+        end_time: {"type":"string","format":"date-time"}
+        status: {"type":"string","enum":["confirmed","completed","cancelled","no_show"]}
+        service_name: {"type":"string","nullable":true}
+        price: {"type":"string","nullable":true}
+        customer_name: {"type":"string","nullable":true}
+        customer_phone: {"type":"string"}
+        barber_id: {"type":"string","format":"uuid"}
+        barber_name: {"type":"string"}
+        shop_name: {"type":"string"}
+        timezone: {"type":"string"}
+        notes: {"type":"string","nullable":true}
+        duration_minutes: {"type":"integer"}
+    Schedule:
+      type: object
+      required: ["day_of_week","start_time","end_time","is_working"]
+      properties:
+        day_of_week: {"type":"integer","minimum":0,"maximum":6}
+        start_time: {"type":"string"}
+        end_time: {"type":"string"}
+        is_working: {"type":"boolean"}
+    Exception:
+      type: object
+      required: ["date","is_off"]
+      properties:
+        date: {"type":"string","format":"date"}
+        is_off: {"type":"boolean"}
+        start_time: {"type":"string","nullable":true}
+        end_time: {"type":"string","nullable":true}
+        reason: {"type":"string","nullable":true}
+    Stats:
+      type: object
+      required: ["totalConfirmed","totalCompleted","totalNoShow","totalCancelled","revenue","expectedRevenue","noShowRate","avgBookingsPerBarber","serviceBreakdown","barberBreakdown","appointmentsPerDay","busiestHours","mostRequestedService","busiestBarber"]
+      properties:
+        totalConfirmed: {"type":"integer"}
+        totalCompleted: {"type":"integer"}
+        totalNoShow: {"type":"integer"}
+        totalCancelled: {"type":"integer"}
+        revenue: {"type":"number"}
+        expectedRevenue: {"type":"number"}
+        noShowRate: {"type":"integer"}
+        avgBookingsPerBarber: {"type":"number"}
+        serviceBreakdown: {"type":"array","items":{"type":"object","required":["name","count","revenue"],"properties":{"name":{"type":"string"},"count":{"type":"integer"},"revenue":{"type":"number"}}}}
+        barberBreakdown: {"type":"array","items":{"type":"object","required":["name","count","revenue"],"properties":{"name":{"type":"string"},"count":{"type":"integer"},"revenue":{"type":"number"}}}}
+        appointmentsPerDay: {"type":"array","items":{"type":"object","required":["date","count"],"properties":{"date":{"type":"string","format":"date"},"count":{"type":"integer"}}}}
+        busiestHours: {"type":"array","items":{"type":"object","required":["hour","count"],"properties":{"hour":{"type":"integer"},"count":{"type":"integer"}}}}
+        mostRequestedService: {"type":"object","required":["name","count"],"properties":{"name":{"type":"string"},"count":{"type":"integer"}},"nullable":true}
+        busiestBarber: {"type":"object","required":["name","count"],"properties":{"name":{"type":"string"},"count":{"type":"integer"}},"nullable":true}

@@ -1,143 +1,130 @@
 # Barbit
 
-Online booking for barber shops. Customers find a shop, pick a barber and a service, choose an available slot, and book — no account needed, just a phone number and an OTP.
+Book a haircut as a customer. Switch to the barber to see it on the calendar, then open the owner's view to see how that appointment affects the shop. The three roles use one Fastify API and one private, disposable PostgreSQL workspace per visitor.
 
-Live Demo (coming soon) · Backend API (coming soon)
+![Barbit demo role picker with a drawing of Officina Barber](docs/screenshots/roles-1440.png)
 
-## What is this?
+## Run the demo
 
-Barbit is a multi-tenant SaaS that gives barber shops an online booking page and a management dashboard. The idea is simple: most small shops still take bookings over the phone or on Instagram DMs, and the existing platforms are either too expensive or way too complex for a 2-barber shop.
+**Windows x64, tested locally.** Install Node 22.21 or later in the 22.x line and npm 11. From a clean checkout, run this in PowerShell.
 
-Three roles, three different experiences:
-
-**Customers** search for a shop, browse barbers and services, pick a date, see available slots in real time, and book by verifying their phone with a 6-digit SMS code. No sign-up, no password, no app to download.
-
-**Shop owners** register their shop, invite barbers via email, and get a full dashboard — calendar with week/day views, stats with charts and KPIs, barber management, and shop settings.
-
-**Barbers** get their own dashboard to manage services, set their weekly schedule, add exceptions (day off, different hours), and view their personal calendar with the ability to mark appointments as completed or no-show.
-
-## Tech stack
-
-| | |
-|---|---|
-| **Frontend** | React 18 · TypeScript · Vite · Tailwind CSS v4 · shadcn/ui · TanStack Query v5 · React Router v6 · React Hook Form + Zod · Lucide icons |
-| **Backend** | Node.js 20 · Fastify v4 · TypeScript · PostgreSQL · node-postgres (raw SQL, no ORM) |
-| **Auth** | JWT for owner/barber · SMS OTP for customers (Twilio) |
-| **Services** | Twilio (SMS) · Resend (email invites) |
-
-## How it works
-
-### Booking flow
-
-1. Customer searches shops by name or city
-2. Picks a barber → picks a service (with price and duration)
-3. Picks a date → backend calculates available slots on the fly from the barber's schedule, exceptions, and existing bookings
-4. Enters phone number → receives 6-digit OTP via SMS → confirms
-5. Appointment created, confirmation SMS sent
-
-Slots are never pre-generated. The algorithm builds them dynamically based on the service duration and cascades from the barber's start time. If someone books 9:00–9:40, the next available slot is 9:40, not 9:30. Race conditions (two people booking the same slot) are handled with a Postgres transaction + `SELECT FOR UPDATE`.
-
-### Owner dashboard
-
-- **Calendar** — 7-day grid on desktop, swipeable single-day view on mobile. Filter by barber. Compact appointment cards that expand on tap.
-- **Stats** — week or day view with KPIs (appointments, completed, revenue, no-show rate), bar chart by day, busiest hours, service breakdown, barber breakdown. Estimated income card with optional no-show adjustment.
-- **Barbers** — invite via email, activate/deactivate, manage each barber's services, schedule, and exceptions.
-- **Settings** — shop name, address, city, phone, email, timezone.
-
-### Barber dashboard
-
-- Personal calendar with appointment details and customer phone (tap to call)
-- Mark appointments as completed or no-show
-- Manage own services (name, duration, price)
-- Weekly schedule editor + day-by-day exceptions
-
-## Database
-
-13 migrations, 11 tables. Multi-tenant by design — every table has a `shop_id` and every query filters by it. No cross-tenant queries exist.
-
-```
-shops · users · barbers · service_catalog · barber_services
-weekly_schedule · schedule_exceptions · customers
-appointments · invite_tokens · otp_codes
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\demo.ps1
 ```
 
-## Project structure
+Open [the local demo](http://127.0.0.1:54173) after the ready message. The script installs both lockfiles, caches a pinned PostgreSQL 17.12 binary in `.local`, builds both packages and creates a new temporary cluster. It reserves loopback ports 54173 (web), 53002 (API) and 55463 (database). Use Ctrl+C to stop the processes and remove that cluster. Run only on a trusted local machine. The disposable loopback database uses trust authentication.
 
-```
-barbit/
-├── frontend/
-│   └── src/
-│       ├── components/      # ui/ (shadcn), owner/, icons/, layout/
-│       ├── views/           # public/, owner/, barber/, auth/
-│       ├── hooks/           # TanStack Query hooks per resource
-│       ├── lib/             # Axios instance, constants
-│       ├── types/           # TypeScript interfaces
-│       └── router/          # Routes + role-based guards
-├── backend/
-│   └── src/
-│       ├── routes/          # Fastify route handlers
-│       ├── services/        # Business logic
-│       ├── db/              # Pool, migrations, seed
-│       ├── jobs/            # Background tasks
-│       └── lib/             # JWT, auth middleware
+**Docker Compose.** This alternative requires Docker Engine and Compose v2 or newer. The configuration has been validated. Running the containers still needs verification on a working Docker host.
+
+```sh
+docker compose -p barbitv2 up --build --wait
+# Open http://127.0.0.1:54173
+docker compose -p barbitv2 down
 ```
 
-## Running locally
+The web container proxies `/api`. The API applies packaged migrations before listening. The database uses tmpfs on an internal network with no published database port. Use a distinct project name and set `BARBIT_PORT` when running multiple copies. Neither path requires provider credentials, an existing database or a manual seed.
 
-### Prerequisites
+## A 90-second tour
 
-- Node.js 20+
-- PostgreSQL
-- Twilio account (SMS)
-- Resend account (emails)
+1. **Customer** → Officina Barber → Book with Andrea Riva → Classic Cut. Pick a date two or more days ahead and an available time. Choose **Continue**, **Send demo code**, **Use code**, then **Confirm booking**.
+2. **Barber** opens on that date. Find Matteo Villa at the same time. To try recording an outcome, select yesterday and complete the 16:00 appointment. The Services and Schedule tabs edit the real catalog and shifts.
+3. **Owner** opens the shared calendar. Filter to Andrea, then open **Stats**. Select yesterday in Day view to see the completed service. Under **Barbers**, invite `alex@example.test` and open the envelope inbox to try the invitation.
+4. Switch to **Customer** → **My appointments** to cancel. The circular arrow in the header resets only this visitor. Use **IT** or **EN** to change languages.
 
-### Backend
+The showcase opens in English and the ordinary app starts in Italian. Each demo session lasts two hours. All names, contact details, schedules and appointments are synthetic. New sessions are built relative to the shop's current day in Milan. A second independent browser context gets a different shop. Duplicating an existing tab can copy its session storage. Use a separate browser profile to demonstrate isolation.
 
-```bash
-cd backend
-cp .env.example .env   # fill in credentials
-npm install
-npm run migrate
-npm run seed           # demo shop with barbers and services
-npm run dev            # http://localhost:3000
+| Choose a time | Check the calendar | Review the shop |
+|---|---|---|
+| ![Mobile booking](docs/screenshots/booking-360.png) | ![Barber day view](docs/screenshots/barber-360.png) | ![Owner statistics](docs/screenshots/stats-768.png) |
+
+[All 13 browser captures](docs/screenshots) · [Italian report](docs/screenshots/statistiche-it.png) · [HTTP contract](docs/openapi.yaml) · [Engineering decisions](docs/decisions.md) · [Verification](docs/verification.md) · [Release guide](docs/release.md)
+
+## Architecture
+
+```mermaid
+flowchart LR
+  Client["React · Vite · Tailwind"] --> State["React Router · TanStack Query"]
+  State -->|HTTP + scoped bearer| API["Fastify · TypeScript"]
+  API --> Scope["Visitor scope and role guards"]
+  Scope --> Services["Availability · bookings · shop reports"]
+  Services -->|pg transactions| DB[("PostgreSQL 17")]
+  Services --> Delivery["Notification adapter"]
+  Delivery -->|demo only| Mail["Visitor inbox"]
+  Mail --> DB
+  Delivery -. explicit ordinary opt-in .-> Providers["SMS and email providers"]
 ```
 
-```env
-PORT=3000
-DATABASE_URL=postgresql://user:pass@localhost:5432/barbit
-JWT_SECRET=your-secret
-TWILIO_ACCOUNT_SID=...
-TWILIO_AUTH_TOKEN=...
-TWILIO_PHONE_NUMBER=...
-RESEND_API_KEY=...
-FRONTEND_URL=http://localhost:5173
+- [Booking service](backend/src/services/appointment.ts) shares [slot generation](backend/src/services/availability.ts) with the public calendar. [Migration 014](backend/src/db/migrations/014_prevent_overlap.sql) enforces non-overlap even when the slot starts empty.
+- [Visitor context](backend/src/demo/context.ts) follows requests through asynchronous work. [The pool](backend/src/db/pool.ts) selects a schema on every checkout. The client clears cached data when switching identities.
+- [Historical service terms](backend/src/db/migrations/015_capture_service.sql) keep reports stable after edits. [Shop statistics](backend/src/services/shop.ts) use one statement for all totals and breakdowns.
+
+## Data model
+
+```mermaid
+erDiagram
+  SHOPS ||--o{ USERS : employs
+  SHOPS ||--o{ BARBERS : lists
+  USERS ||--o{ BARBERS : operates
+  SHOPS ||--o{ CUSTOMERS : serves
+  SHOPS ||--o{ INVITE_TOKENS : issues
+  SHOPS ||--o{ OTP_CODES : scopes
+  BARBERS ||--o{ WEEKLY_SCHEDULE : works
+  BARBERS ||--o{ SCHEDULE_EXCEPTIONS : overrides
+  BARBERS ||--o{ BARBER_SERVICES : offers
+  SERVICE_CATALOG o|--o{ BARBER_SERVICES : suggests
+  SHOPS ||--o{ APPOINTMENTS : hosts
+  BARBERS ||--o{ APPOINTMENTS : performs
+  CUSTOMERS ||--o{ APPOINTMENTS : books
+  BARBER_SERVICES ||--o{ APPOINTMENTS : snapshots
+  APPOINTMENTS {
+    uuid id PK
+    uuid shop_id FK
+    uuid barber_id FK
+    uuid customer_id FK
+    uuid barber_service_id FK
+    timestamptz start_time
+    timestamptz end_time
+    string status
+    string service_name
+    numeric service_price
+  }
 ```
 
-### Frontend
+## Verification and development
 
-```bash
+Run the entire Windows suite from a clean checkout. The verification path uses the same server startup as the demo and installs Chromium through Playwright.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\demo.ps1 -Verify
+```
+
+Individual checks from the repository root use separate lockfiles.
+
+```sh
+npm ci --prefix backend
+npm ci --prefix frontend
+npm run typecheck --prefix backend
+npm run typecheck --prefix frontend
+npm run lint --prefix frontend
+npm test --prefix backend
+npm test --prefix frontend
+npm run build --prefix backend
+npm run build --prefix frontend
+```
+
+For manual integration work, provision a **new disposable** PostgreSQL database named `barbit_demo_dev` with `btree_gist` available. Set `DATABASE_URL` to that instance, `DEMO_MODE=true`, `NOTIFICATION_TRANSPORT=fake`, `VITE_DEMO_MODE=true` and `VITE_API_URL=http://127.0.0.1:53002`. Rebuild the frontend after changing Vite variables. Leave ports 53002 and 54173 free for Playwright. Run these steps from the root.
+
+```sh
+node backend/dist/db/migrate.js
+npm run integration --prefix backend
+npm run build --prefix frontend
 cd frontend
-cp .env.example .env   # VITE_API_URL=http://localhost:3000
-npm install
-npm run dev            # http://localhost:5173
+npx playwright install chromium
+npm run e2e
 ```
 
-## API
+Set `CAPTURE=true` for the browser command to refresh the screenshots. Run unit tests without demo environment variables. [GitHub Actions](.github/workflows/verify.yml) defines equivalent checks on a disposable service container. Local runs do not establish remote CI status.
 
-| Area | Endpoints |
-|---|---|
-| Auth | `POST /auth/register` · `/auth/login` · `/auth/otp/send` · `/auth/otp/verify` |
-| Invites | `GET /invite/:token` · `POST /invite/:token/accept` |
-| Shops | `GET /shops/search` · `GET /shops/:slug` · `PATCH /shops/:id` · `GET /shops/:id/stats` |
-| Barbers | `GET /shops/:shopId/barbers` · `POST /barbers/invite` · `PATCH /barbers/:id` · `DELETE /barbers/:id` |
-| Services | `GET/POST /barbers/:id/services` · `PATCH/DELETE /barbers/:id/services/:serviceId` |
-| Availability | `GET/PUT /barbers/:id/schedule` · `GET/POST/DELETE /barbers/:id/exceptions` · `GET /barbers/:id/slots` |
-| Appointments | `POST /appointments` · `GET /appointments/mine` · `DELETE /appointments/:id` · `PATCH /appointments/:id/status` |
+## Scope
 
-## Roadmap
-
-- [ ] Deploy on Vercel (frontend) + Railway (backend + Postgres)
-- [ ] SMS reminders before appointments (job scaffolded)
-- [ ] Real-time calendar updates
-- [ ] End-to-end tests
-- [ ] Customer appointment history page
+This is a low-traffic, single-process portfolio demo. There are no payments or settlement records. Revenue uses the value of completed services. Real notification delivery is disabled by default and was never exercised during verification. The ordinary app keeps password login and registration, with separate customer authorization. Both demo flags are opt-in. The planned hostname is unverified and no public deployment is claimed.
