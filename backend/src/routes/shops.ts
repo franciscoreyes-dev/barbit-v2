@@ -1,6 +1,7 @@
 import { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { shopDate } from '../lib/time'
+import { shopAddress, shopCity } from '../lib/shop-location'
 import { searchShops, getShopBySlug, updateShop, getShopById, getShopStats } from '../services/shop'
 import { requireAuth, requireOwner } from '../lib/require-auth'
 import { OwnerBarberPayload } from '../lib/jwt'
@@ -13,17 +14,11 @@ const statsQuery = z.object({
 
 const updateShopSchema = z.object({
   name: z.string().trim().min(1).max(100).optional(),
-  address: z.string().min(1).optional(),
-  city: z.string().min(1).max(100).optional(),
+  address: shopAddress.optional(),
+  city: shopCity.optional(),
   phone: z.string().min(1).max(20).optional(),
   email: z.string().email().max(255).optional(),
-  timezone: z.string().max(50).refine(zone => {
-    try {
-      new Intl.DateTimeFormat('en', { timeZone: zone })
-      return zone === 'UTC' || zone.includes('/')
-    } catch { return false }
-  }).optional(),
-})
+}).strict()
 
 export async function shopRoutes(app: FastifyInstance) {
   app.get('/shops/mine', { preHandler: requireAuth }, async (req, reply) => {

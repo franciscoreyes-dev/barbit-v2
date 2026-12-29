@@ -16,7 +16,8 @@ const registerSchema = z.object({
   email: z.string().email('Email non valida'),
   password: z.string().min(8, 'Minimo 8 caratteri'),
   shopName: z.string().min(2, 'Nome negozio obbligatorio'),
-  shopCity: z.string().min(2, 'Città obbligatoria'),
+  shopAddress: z.string().trim().min(1, 'Indirizzo obbligatorio').max(300),
+  shopCity: z.string().trim().min(2, 'Città obbligatoria').max(100),
   ownerName: z.string().min(2, 'Nome obbligatorio'),
 })
 
@@ -62,9 +63,17 @@ export default function RegisterView() {
           )}
         </div>
         <div className="space-y-1">
+          <Label htmlFor="shopAddress">Indirizzo del negozio</Label>
+          <Input id="shopAddress" autoComplete="street-address" placeholder="Via del Corso 12" {...register('shopAddress')} />
+          {errors.shopAddress && <p className="text-red-600 text-xs">{errors.shopAddress.message}</p>}
+        </div>
+        <div className="space-y-1">
           <Label htmlFor="shopCity">Città</Label>
-          <Input id="shopCity" placeholder="Roma" {...register('shopCity')} />
+          <Input id="shopCity" autoComplete="address-level2" placeholder="Roma" {...register('shopCity')} />
           {errors.shopCity && <p className="text-red-600 text-xs">{errors.shopCity.message}</p>}
+          <p className="text-xs text-slate-600">Il fuso orario viene calcolato dall’indirizzo del negozio.</p>
+          {errorCode === 'ADDRESS_UNRESOLVED' && <p className="text-red-600 text-xs" role="alert">Controlla via e città. Aggiungi il CAP per precisare l’indirizzo.</p>}
+          {errorCode === 'GEOCODER_UNAVAILABLE' && <p className="text-red-600 text-xs" role="alert">Verifica dell’indirizzo non disponibile. Riprova tra poco.</p>}
         </div>
         <div className="space-y-1">
           <Label htmlFor="email">Email</Label>

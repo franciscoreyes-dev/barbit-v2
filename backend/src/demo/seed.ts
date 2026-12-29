@@ -1,12 +1,16 @@
 import type { PoolClient } from 'pg'
+import { resolveShopTimezone } from '../lib/shop-location'
 
 export async function seedDemo(client: PoolClient) {
+  const address = 'Via Brera 18'
+  const city = 'Milano'
+  await client.query(`
+    INSERT INTO shops (name, slug, address, city, phone, email, timezone)
+    VALUES ('Officina Barber', 'officina-barber', $1, $2,
+            '+390000000000', 'ciao@officina.example', $3)
+  `, [address, city, await resolveShopTimezone(address, city)])
   await client.query(`
     CREATE TABLE demo_inbox (id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, item jsonb NOT NULL);
-
-    INSERT INTO shops (name, slug, address, city, phone, email, timezone)
-    VALUES ('Officina Barber', 'officina-barber', 'Via Brera 18', 'Milano',
-            '+390000000000', 'ciao@officina.example', 'Europe/Rome');
 
     INSERT INTO users (email, password_hash, role, shop_id, is_active)
     SELECT role || '@officina.example', '!', role, shops.id, true

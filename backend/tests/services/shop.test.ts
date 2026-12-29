@@ -10,6 +10,9 @@ vi.mock('slugify', () => ({
   default: vi.fn().mockReturnValue('test-shop'),
 }))
 
+vi.mock('../../src/lib/shop-location', () => ({ resolveShopTimezone: vi.fn() }))
+import { resolveShopTimezone } from '../../src/lib/shop-location'
+
 import { db } from '../../src/db/pool'
 import { searchShops, getShopBySlug, updateShop } from '../../src/services/shop'
 import { AppError } from '../../src/lib/errors'
@@ -147,15 +150,20 @@ describe('updateShop', () => {
     ).rejects.toMatchObject({ code: 'SLUG_TAKEN', statusCode: 409 })
   })
 
-  it('updates only provided fields and calls UPDATE', async () => {
+  it('combines a changed city with the saved street and updates the zone atomically', async () => {
+    vi.mocked(resolveShopTimezone).mockResolvedValueOnce('Europe/Rome')
     vi.mocked(db.query)
       .mockResolvedValueOnce({ rows: [], rowCount: 0 } as any)
+      .mockResolvedValueOnce({ rows: [{ address: 'Via Brera 18', city: 'Rome' }] } as any)
       .mockResolvedValueOnce({ rows: [], rowCount: 1 } as any)
 
     await updateShop('shop-1', ownerUser, { name: 'Test Shop', city: 'Milano' })
 
-    const updateCall = vi.mocked(db.query).mock.calls[1]
+    expect(resolveShopTimezone).toHaveBeenCalledWith('Via Brera 18', 'Milano')
+    const updateCall = vi.mocked(db.query).mock.calls[2]
+    expect(updateCall[1]).toContain('Europe/Rome')
     const sql = updateCall[0] as string
+    expect(sql).toContain('timezone =')
     expect(sql).toContain('UPDATE shops SET')
     expect(sql).toContain('name')
     expect(sql).toContain('city')
@@ -171,17 +179,37 @@ describe('updateShop', () => {
     const updateCall = vi.mocked(db.query).mock.calls[1]
     const sql = updateCall[0] as string
     expect(sql).toContain('slug')
+    expect(resolveShopTimezone).not.toHaveBeenCalled()
   })
 
-  it('updates address, phone, email, timezone without slug check when name not provided', async () => {
+  it('resolves a new street using the stored city', async () => {
+    vi.mocked(resolveShopTimezone).mockResolvedValueOnce('Europe/Rome')
     vi.mocked(db.query)
+      .mockResolvedValueOnce({ rows: [{ address: null, city: 'Roma' }] } as any)
       .mockResolvedValueOnce({ rows: [], rowCount: 1 } as any)
 
     await updateShop('shop-1', ownerUser, { address: 'Via Milano 2', phone: '0612345' })
 
-    expect(vi.mocked(db.query)).toHaveBeenCalledTimes(1)
-    const sql = vi.mocked(db.query).mock.calls[0][0] as string
+    expect(resolveShopTimezone).toHaveBeenCalledWith('Via Milano 2', 'Roma')
+    const sql = vi.mocked(db.query).mock.calls[1][0] as string
     expect(sql).toContain('UPDATE shops SET')
-    expect(sql).not.toContain('WHERE slug')
+    expect(sql).toContain('address IS NOT DISTINCT FROM')
+  })
+
+  it('does not save any fields if the new address cannot be located', async () => {
+    vi.mocked(db.query).mockResolvedValueOnce({ rows: [{ address: 'Old', city: 'Roma' }] } as any)
+    vi.mocked(resolveShopTimezone).mockRejectedValueOnce(new AppError('ADDRESS_UNRESOLVED', 422))
+    await expect(updateShop('shop-1', ownerUser, { address: '???', phone: '0612345' }))
+      .rejects.toMatchObject({ code: 'ADDRESS_UNRESOLVED' })
+    expect(db.query).toHaveBeenCalledTimes(1)
+  })
+
+  it('reports a concurrent move instead of saving a stale lookup', async () => {
+    vi.mocked(db.query)
+      .mockResolvedValueOnce({ rows: [{ address: 'Old', city: 'Roma' }] } as any)
+      .mockResolvedValueOnce({ rowCount: 0 } as any)
+    vi.mocked(resolveShopTimezone).mockResolvedValueOnce('Europe/Rome')
+    await expect(updateShop('shop-1', ownerUser, { address: 'Via Milano 2' }))
+      .rejects.toMatchObject({ code: 'ADDRESS_CHANGED', statusCode: 409 })
   })
 })

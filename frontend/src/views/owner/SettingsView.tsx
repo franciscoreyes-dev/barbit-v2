@@ -2,6 +2,7 @@ import { ActionButton } from '@/components/ui/action-button'
 import { useNotify } from '@/components/ui/feedback'
 import { isAxiosError } from 'axios'
 import { Save } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -10,32 +11,38 @@ import { useStaffShop } from '@/components/layout/StaffLayout'
 import { Failure, field, PageTitle, panel } from '@/components/layout/StaffUI'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { t } from '@/lib/i18n'
+import { locale, t } from '@/lib/i18n'
 
 const schema = z.object({
   name: z.string().trim().min(2, t('Enter at least two characters.', 'Inserisci almeno due caratteri.')),
-  city: z.string().trim(),
-  address: z.string().trim(),
+  city: z.string().trim().min(2, t('Enter the city.', 'Inserisci la città.')).max(100),
+  address: z.string().trim().max(300),
   phone: z.string().trim(),
   email: z.string().trim().email(t('Enter a valid email address.', 'Inserisci un indirizzo email valido.')).or(z.literal('')),
-  timezone: z.string().trim().refine(value => {
-    try {
-      new Intl.DateTimeFormat('en', { timeZone: value })
-      return !/^[+-]/.test(value)
-    } catch {
-      return false
-    }
-  }, t('Use a time zone such as Europe/Rome.', 'Usa un fuso orario come Europe/Rome.')),
 })
 type Form = z.infer<typeof schema>
 const fields = [
   { id: 'name', label: t('Shop name', 'Nome negozio'), type: 'text' },
-  { id: 'timezone', label: t('Time zone', 'Fuso orario'), type: 'text' },
   { id: 'address', label: t('Address', 'Indirizzo'), type: 'text' },
   { id: 'city', label: t('City', 'Città'), type: 'text' },
   { id: 'phone', label: t('Phone', 'Telefono'), type: 'tel' },
   { id: 'email', label: 'Email', type: 'email' },
 ] as const
+
+function LocalTime({ timeZone }: { timeZone: string }) {
+  const [now, setNow] = useState(() => new Date())
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 10_000)
+    return () => window.clearInterval(timer)
+  }, [])
+  const time = new Intl.DateTimeFormat(locale, {
+    timeZone, hour: '2-digit', minute: '2-digit', timeZoneName: 'short',
+  }).format(now)
+  return <div className={field}>
+    <span>{t('Local time at saved location', 'Ora locale nella sede salvata')}</span>
+    <time dateTime={now.toISOString()} className="block font-medium tabular-nums">{time}</time>
+  </div>
+}
 
 export default function SettingsView() {
   const notify = useNotify()
@@ -45,7 +52,7 @@ export default function SettingsView() {
     resolver: zodResolver(schema),
     defaultValues: {
       name: shop.name, city: shop.city ?? '', address: shop.address ?? '',
-      phone: shop.phone ?? '', email: shop.email ?? '', timezone: shop.timezone,
+      phone: shop.phone ?? '', email: shop.email ?? '',
     },
   })
 
@@ -62,7 +69,13 @@ export default function SettingsView() {
     update.mutate(patch, { onSuccess: () => reset(data) })
   }
 
-  const taken = isAxiosError(update.error) && update.error.response?.data?.code === 'SLUG_TAKEN'
+  const code = isAxiosError(update.error) ? update.error.response?.data?.code : undefined
+  const messages: Record<string, string> = {
+    SLUG_TAKEN: t('This shop name is taken. Choose another.', 'Nome negozio già in uso. Scegline un altro.'),
+    ADDRESS_UNRESOLVED: t('Check the street and city. Include the postal code to narrow the search.', 'Controlla via e città. Aggiungi il CAP per precisare l’indirizzo.'),
+    GEOCODER_UNAVAILABLE: t('Address lookup is unavailable. Try again shortly.', 'Verifica dell’indirizzo non disponibile. Riprova tra poco.'),
+    ADDRESS_CHANGED: t('The address changed elsewhere. Reload before saving.', 'L’indirizzo è stato modificato altrove. Ricarica prima di salvare.'),
+  }
 
   return (
     <div>
@@ -77,9 +90,11 @@ export default function SettingsView() {
               {errors[id] && <p id={id + '-error'} className="text-sm text-red-800" role="alert">{errors[id]?.message}</p>}
             </div>
           ))}
+          <LocalTime timeZone={shop.timezone} />
         </fieldset>
         <p className="mt-4 text-sm text-slate-600">
-          {t('Calendar, hours and reports use the shop time zone.', 'Calendario, orari e statistiche usano il fuso orario del negozio.')}
+          {t('Saving the address and city sets the time zone for bookings, hours and reports.',
+            'Quando salvi indirizzo e città, il fuso orario si aggiorna per prenotazioni, orari e statistiche.')}
         </p>
         <div className="mt-5 flex flex-wrap items-center gap-3">
           <ActionButton type="submit" mutation={update} disabled={!isDirty || update.isPending} className="min-h-11 gap-2">
@@ -88,7 +103,7 @@ export default function SettingsView() {
           {isDirty && <Button type="button" variant="ghost" disabled={update.isPending} onClick={() => { reset(); update.reset(); notify(t('Changes discarded', 'Modifiche annullate')) }}>
             {t('Discard changes', 'Annulla modifiche')}
           </Button>}
-          {update.isError && <Failure>{taken ? t('This shop name is taken. Choose another.', 'Nome negozio già in uso. Scegline un altro.') : undefined}</Failure>}
+          {update.isError && <Failure>{messages[code]}</Failure>}
         </div>
       </form>
     </div>

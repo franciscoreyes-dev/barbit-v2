@@ -97,6 +97,12 @@ describe('GET /shops/:slug', () => {
 describe('PATCH /shops/:id', () => {
   beforeEach(() => vi.clearAllMocks())
 
+  it.each([{ timezone: 'Asia/Tokyo' }, { address: '  ' }, { city: '  ' }])('rejects %j', async payload => {
+    const res = await app.inject({ method: 'PATCH', url: '/shops/shop-1', payload })
+    expect(res.statusCode).toBe(422)
+    expect(updateShop).not.toHaveBeenCalled()
+  })
+
   it('returns 204 on success', async () => {
     vi.mocked(updateShop).mockResolvedValue(undefined)
 

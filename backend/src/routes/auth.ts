@@ -1,15 +1,17 @@
 import { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { registerOwner, login } from '../services/auth'
+import { shopAddress, shopCity } from '../lib/shop-location'
 import { sendOtp, verifyOtp } from '../services/otp'
 
 const registerSchema = z.object({
   email: z.string().email(),
   password: z.string().min(8),
   shopName: z.string().min(2),
-  shopCity: z.string().min(2),
+  shopCity,
+  shopAddress,
   ownerName: z.string().min(2),
-})
+}).strict()
 
 const loginSchema = z.object({
   email: z.string().email(),

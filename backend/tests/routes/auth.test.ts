@@ -48,6 +48,7 @@ describe('POST /auth/register', () => {
         password: 'password123',
         shopName: 'Test Shop',
         shopCity: 'Roma',
+        shopAddress: 'Via del Corso 12',
         ownerName: 'Mario Rossi',
       },
     })
@@ -67,6 +68,7 @@ describe('POST /auth/register', () => {
         password: 'password123',
         shopName: 'Shop',
         shopCity: 'Roma',
+        shopAddress: 'Via del Corso 12',
         ownerName: 'Mario',
       },
     })
@@ -95,6 +97,7 @@ describe('POST /auth/register', () => {
         password: 'password123',
         shopName: 'Taken Shop',
         shopCity: 'Roma',
+        shopAddress: 'Via del Corso 12',
         ownerName: 'Mario',
       },
     })

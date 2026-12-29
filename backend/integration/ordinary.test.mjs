@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto'
 import { readdirSync, readFileSync } from 'node:fs'
 import pg from 'pg'
 
-test('ordinary auth stays separate and inactive staff cannot log in', async () => {
+test('ordinary auth stays separate and inactive staff cannot log in', async t => {
   const url = new URL(process.env.DATABASE_URL)
   assert.match(url.pathname,/^\/barbit_demo(_[a-z0-9]+)*$/)
   const schema = 'ordinary_' + randomUUID().replaceAll('-','')
@@ -27,9 +27,25 @@ test('ordinary auth stays separate and inactive staff cannot log in', async () =
     const post = (url,payload) => app.inject({url,method:'POST',payload})
     assert.equal((await post('/demo/session',{role:'owner'})).statusCode,404)
     const credentials = {email:'owner@example.test',password:randomUUID()}
-    const shop = {shopName:'Local Studio',shopCity:'Roma',ownerName:'Test Owner'}
+    const shop = {shopName:'Local Studio',shopAddress:'350 5th Avenue',shopCity:'New York',ownerName:'Test Owner'}
+    t.mock.method(globalThis, 'fetch', async url => {
+      const location = url.searchParams.get('q')
+      const [city, coordinates] = location === '350 5th Avenue, New York' ? ['New York',[-73.986,40.748]]
+        : location === 'Via Brera 18, Milano' ? ['Milano',[9.19,45.47]] : []
+      return Response.json({ features: city ? [{ properties:{type:'house',city}, geometry:{coordinates} }] : [] })
+    })
     const owner = await post('/auth/register',{...credentials,...shop})
     assert.equal(owner.statusCode,201)
+    const headers = {authorization:'Bearer '+owner.json().token}
+    const mine = async () => (await app.inject({url:'/shops/mine',headers})).json()
+    const profile = await mine()
+    assert.equal(profile.timezone,'America/New_York')
+    const update = payload => app.inject({url:'/shops/'+profile.id,method:'PATCH',headers,payload})
+    assert.equal((await update({timezone:'UTC'})).statusCode,422)
+    assert.equal((await update({city:'Milano'})).statusCode,422)
+    assert.deepEqual(await mine(),profile)
+    assert.equal((await update({address:'Via Brera 18',city:'Milano'})).statusCode,204)
+    assert.equal((await mine()).timezone,'Europe/Rome')
     assert.equal((await post('/auth/login',credentials)).statusCode,200)
     const invite = await app.inject({method:'POST',url:'/barbers/invite',
       headers:{authorization:'Bearer '+owner.json().token},payload:{email:'team@example.test'}})

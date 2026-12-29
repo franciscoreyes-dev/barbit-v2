@@ -21,6 +21,8 @@ vi.mock('slugify', () => ({
 import { db } from '../../src/db/pool'
 import bcrypt from 'bcrypt'
 import { registerOwner, login } from '../../src/services/auth'
+import { resolveShopTimezone } from '../../src/lib/shop-location'
+vi.mock('../../src/lib/shop-location', () => ({ resolveShopTimezone: vi.fn() }))
 
 function makeMockClient(responses: Array<{ rows: unknown[]; rowCount: number }>) {
   let callIndex = 0
@@ -40,6 +42,7 @@ describe('registerOwner', () => {
   })
 
   it('creates shop, user, and barber in a transaction, returns JWT', async () => {
+    vi.mocked(resolveShopTimezone).mockResolvedValueOnce('Europe/London')
     const shopRow = { id: 'shop-1' }
     const userRow = { id: 'user-1', role: 'owner', shop_id: 'shop-1' }
 
@@ -61,11 +64,14 @@ describe('registerOwner', () => {
       email: 'owner@test.com',
       password: 'password123',
       shopName: 'Test Shop',
-      shopCity: 'Roma',
+      shopCity: 'London',
+      shopAddress: '10 Downing Street',
       ownerName: 'Mario Rossi',
     })
 
     expect(result.token).toBeDefined()
+    expect(resolveShopTimezone).toHaveBeenCalledWith('10 Downing Street', 'London')
+    expect(mockClient.query.mock.calls[1][1]).toEqual(['Test Shop', 'test-shop', 'London', '10 Downing Street', 'Europe/London'])
     expect(typeof result.token).toBe('string')
     expect(bcrypt.hash).toHaveBeenCalledWith('password123', 12)
     expect(mockClient.release).toHaveBeenCalled()
@@ -78,7 +84,7 @@ describe('registerOwner', () => {
     } as any)
 
     await expect(
-      registerOwner({ email: 'taken@test.com', password: 'pass', shopName: 'Shop', shopCity: 'Roma', ownerName: 'Mario' })
+      registerOwner({ email: 'taken@test.com', password: 'pass', shopName: 'Shop', shopCity: 'Roma', shopAddress: 'Via Roma 1', ownerName: 'Mario' })
     ).rejects.toThrow('EMAIL_TAKEN')
   })
 
@@ -88,7 +94,7 @@ describe('registerOwner', () => {
       .mockResolvedValueOnce({ rows: [{ id: 'existing-shop' }], rowCount: 1 } as any) // slug check fails
 
     await expect(
-      registerOwner({ email: 'new@test.com', password: 'pass', shopName: 'Taken Shop', shopCity: 'Roma', ownerName: 'Mario' })
+      registerOwner({ email: 'new@test.com', password: 'pass', shopName: 'Taken Shop', shopCity: 'Roma', shopAddress: 'Via Roma 1', ownerName: 'Mario' })
     ).rejects.toThrow('SLUG_TAKEN')
   })
 })

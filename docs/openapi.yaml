@@ -45,7 +45,8 @@ paths:
     post:
       summary: "Ordinary mode only. Register an owner"
       security: []
-      requestBody: {"required":true,"content":{"application/json":{"schema":{"type":"object","required":["email","password","shopName","shopCity","ownerName"],"properties":{"email":{"type":"string"},"password":{"type":"string"},"shopName":{"type":"string"},"shopCity":{"type":"string"},"ownerName":{"type":"string"}}}}}}
+      description: The shop's street address and city determine its local time zone.
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"required":["email","password","shopName","shopAddress","shopCity","ownerName"],"properties":{"email":{"type":"string"},"password":{"type":"string"},"shopName":{"type":"string"},"shopAddress":{"type":"string","minLength":1,"maxLength":300},"shopCity":{"type":"string","minLength":2,"maxLength":100},"ownerName":{"type":"string"}}}}}}
       responses:
         '201': {"description":"Created","content":{"application/json":{"schema":{"type":"object","required":["token"],"properties":{"token":{"type":"string"}}}}}}
         'default': {"$ref":"#/components/responses/Failure"}
@@ -98,13 +99,14 @@ paths:
         'default': {"$ref":"#/components/responses/Failure"}
   /shops/{id}:
     patch:
-      summary: "Owner. Update contact details or IANA time zone"
+      summary: "Owner. Update shop details"
+      description: Changing the address or city recalculates the shop time zone. Unresolved locations return 422 ADDRESS_UNRESOLVED. A failed geocoder returns 503 GEOCODER_UNAVAILABLE. Neither error saves changes.
       security: [{"Bearer":[]},{"Visitor":[],"Bearer":[]}]
       parameters: [{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}]
-      requestBody: {"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"name":{"type":"string"},"address":{"type":"string"},"city":{"type":"string"},"email":{"type":"string"},"phone":{"type":"string"},"timezone":{"type":"string"}}}}}}
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"properties":{"name":{"type":"string"},"address":{"type":"string","minLength":1,"maxLength":300},"city":{"type":"string","minLength":2,"maxLength":100},"email":{"type":"string"},"phone":{"type":"string"}}}}}}
       responses:
         '204': {"description":"No content"}
-        '409': {"description":"SLUG_TAKEN","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '409': {"description":"SLUG_TAKEN or ADDRESS_CHANGED","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
         'default': {"$ref":"#/components/responses/Failure"}
   /shops/{shopId}/barbers:
     get:
@@ -355,7 +357,7 @@ components:
         id: {"type":"string","format":"uuid"}
         name: {"type":"string"}
         slug: {"type":"string"}
-        timezone: {"type":"string"}
+        timezone: {"type":"string","readOnly":true,"description":"IANA time zone derived from the shop location"}
         city: {"type":"string","nullable":true}
         address: {"type":"string","nullable":true}
         phone: {"type":"string","nullable":true}

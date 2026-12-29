@@ -58,6 +58,14 @@ flowchart LR
 - [Visitor context](backend/src/demo/context.ts) follows requests through asynchronous work. [The pool](backend/src/db/pool.ts) selects a schema on every checkout. The client clears cached data when switching identities.
 - [Historical service terms](backend/src/db/migrations/015_capture_service.sql) keep reports stable after edits. [Shop statistics](backend/src/services/shop.ts) use one statement for all totals and breakdowns.
 
+## Shop local time
+
+Registration requires a street address and city. In ordinary mode the backend sends those two fields to [Photon](https://photon.komoot.io/) on registration and location edits. It maps the returned coordinates to an IANA time zone using [geo-tz](https://github.com/evansiroky/node-geo-tz). Bookings, notifications and reports use that saved zone, including daylight saving changes. Moving a shop preserves existing appointment instants. Unresolved locations and lookup failures leave the previous settings intact.
+
+Set `PHOTON_URL` to your own Photon search endpoint before production use or a bulk upgrade. The default public endpoint is intended for light usage. Geographic data comes from [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). The offline demo uses [GeoNames](https://www.geonames.org/) city data via `i18n-cities` (CC BY 4.0 for the data). For a shared city name, include the region in the city field, for example `Portland, Maine`. The demo otherwise prefers the largest match and does not verify street numbers.
+
+Run `npm run migrate --prefix backend` before starting an upgraded deployment. Migration 017 also looks up existing addresses. For older registrations without streets it uses offline city data and requires a unique time zone. If a location cannot be resolved, the migration prints the shop ID and stops before changing any zones. Correct that shop's street and city or qualify the city with a region or country, then rerun the migration.
+
 ## Data model
 
 ```mermaid

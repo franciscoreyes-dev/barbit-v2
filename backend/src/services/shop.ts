@@ -1,4 +1,5 @@
 import { shopSlug } from '../lib/shop-slug'
+import { resolveShopTimezone } from '../lib/shop-location'
 import { db } from '../db/pool'
 import { AppError } from '../lib/errors'
 import { OwnerBarberPayload } from '../lib/jwt'
@@ -31,7 +32,6 @@ export interface UpdateShopInput {
   city?: string
   phone?: string
   email?: string
-  timezone?: string
 }
 
 export async function searchShops(q?: string, city?: string): Promise<ShopSearchResult[]> {
@@ -94,7 +94,7 @@ export async function getShopById(shopId: string): Promise<Record<string, unknow
 export async function updateShop(shopId: string, user: OwnerBarberPayload, data: UpdateShopInput): Promise<void> {
   if (user.shopId !== shopId) throw new AppError('FORBIDDEN', 403)
 
-  const fields = Object.keys(data) as Array<keyof UpdateShopInput>
+  const fields = (['name', 'address', 'city', 'phone', 'email'] as const).filter(key => data[key] !== undefined)
   if (fields.length === 0) return
 
   let slug: string | undefined
@@ -120,10 +120,27 @@ export async function updateShop(shopId: string, user: OwnerBarberPayload, data:
     setClauses.push(`slug = $${params.length}`)
   }
 
-  params.push(shopId)
-  const sql = `UPDATE shops SET ${setClauses.join(', ')} WHERE id = $${params.length}`
+  let guard = ''
+  if (data.address !== undefined || data.city !== undefined) {
+    const { rows } = await db.query<{ address: string | null; city: string | null }>(
+      'SELECT address, city FROM shops WHERE id = $1', [shopId]
+    )
+    const previous = rows[0]
+    if (!previous) throw new AppError('SHOP_NOT_FOUND', 404)
+    const address = data.address ?? previous.address
+    const city = data.city ?? previous.city
+    if (!address) throw new AppError('ADDRESS_UNRESOLVED', 422)
+    params.push(await resolveShopTimezone(address, city))
+    setClauses.push(`timezone = $${params.length}`)
 
-  await db.query(sql, params)
+    // A concurrent edit must not pair this lookup with a different address.
+    params.push(previous.address, previous.city)
+    guard = ` AND address IS NOT DISTINCT FROM $${params.length - 1} AND city IS NOT DISTINCT FROM $${params.length}`
+  }
+  params.push(shopId)
+  const sql = `UPDATE shops SET ${setClauses.join(', ')} WHERE id = $${params.length}${guard}`
+  const result = await db.query(sql, params)
+  if (!result.rowCount && guard) throw new AppError('ADDRESS_CHANGED', 409)
 }
 
 export interface ShopStats {
@@ -160,13 +177,13 @@ export async function getShopStats(
         AND ($4::uuid[] IS NULL OR id = ANY($4))
     ), bookings AS (
       SELECT a.status, a.service_name, a.barber_id, b.name AS barber,
-        a.start_time AT TIME ZONE coalesce(s.timezone,'Europe/Rome') AS local_time,
+        a.start_time AT TIME ZONE s.timezone AS local_time,
         CASE WHEN status = 'completed' THEN a.service_price END AS earned,
         CASE WHEN status = 'confirmed' THEN a.service_price END AS forecast
       FROM appointments a JOIN team b ON a.barber_id = b.id JOIN shops s ON a.shop_id = s.id
       WHERE s.id = $1
-        AND a.start_time >= ($2::date::timestamp AT TIME ZONE coalesce(s.timezone,'Europe/Rome'))
-        AND a.start_time < (($3::date + 1)::timestamp AT TIME ZONE coalesce(s.timezone,'Europe/Rome'))
+        AND a.start_time >= ($2::date::timestamp AT TIME ZONE s.timezone)
+        AND a.start_time < (($3::date + 1)::timestamp AT TIME ZONE s.timezone)
     ), visits AS (
       SELECT * FROM bookings WHERE status <> 'cancelled'
     ), services AS (

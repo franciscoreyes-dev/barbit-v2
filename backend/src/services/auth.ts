@@ -1,5 +1,6 @@
 import bcrypt from 'bcrypt'
 import { shopSlug } from '../lib/shop-slug'
+import { resolveShopTimezone } from '../lib/shop-location'
 import { db } from '../db/pool'
 import { AppError } from '../lib/errors'
 import { signToken } from '../lib/jwt'
@@ -9,11 +10,12 @@ export interface RegisterInput {
   password: string
   shopName: string
   shopCity: string
+  shopAddress: string
   ownerName: string
 }
 
 export async function registerOwner(data: RegisterInput) {
-  const { email, password, shopName, shopCity, ownerName } = data
+  const { email, password, shopName, shopCity, shopAddress, ownerName } = data
 
   const existing = await db.query('SELECT id FROM users WHERE email = $1', [email])
   if (existing.rows.length > 0) throw new AppError('EMAIL_TAKEN', 409)
@@ -23,6 +25,7 @@ export async function registerOwner(data: RegisterInput) {
   const slugExists = await db.query('SELECT id FROM shops WHERE slug = $1', [slug])
   if (slugExists.rows.length > 0) throw new AppError('SLUG_TAKEN', 409)
 
+  const timezone = await resolveShopTimezone(shopAddress, shopCity)
   const passwordHash = await bcrypt.hash(password, 12)
 
   const client = await db.connect()
@@ -30,8 +33,8 @@ export async function registerOwner(data: RegisterInput) {
     await client.query('BEGIN')
 
     const shopRes = await client.query(
-      `INSERT INTO shops (name, slug, city) VALUES ($1, $2, $3) RETURNING id`,
-      [shopName, slug, shopCity]
+      `INSERT INTO shops (name, slug, city, address, timezone) VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+      [shopName, slug, shopCity, shopAddress, timezone]
     )
     const shop = shopRes.rows[0]
 

@@ -240,6 +240,26 @@ test('mobile booking keeps actions visible and tracks unread messages across rel
   await expect(dot).toBeVisible()
 })
 
+test('settings show the saved shop’s local time after a move', async ({page}) => {
+  await page.goto('/')
+  await button(page, /^Owner/).click()
+  await link(page, 'Settings').click()
+  await expect(page.locator('#timezone')).toHaveCount(0)
+  const clock = page.locator('form time')
+  const localTime = async (timeZone: string) => {
+    const instant = await clock.getAttribute('datetime')
+    return new Intl.DateTimeFormat('en-GB', {
+      timeZone, hour: '2-digit', minute: '2-digit', timeZoneName: 'short',
+    }).format(new Date(instant!))
+  }
+  await expect(clock).toHaveText(await localTime('Europe/Rome'))
+  await page.locator('#address').fill('350 5th Avenue')
+  await page.locator('#city').fill('New York')
+  await button(page, 'Save').click()
+  await expect(button(page, 'Saved')).toBeVisible()
+  await expect(clock).toHaveText(await localTime('America/New_York'))
+})
+
 test('save button shows pending, retry and success without losing edits', async ({page}) => {
   await page.goto('/')
   await button(page, /^Owner/).click()

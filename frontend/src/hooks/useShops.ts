@@ -59,8 +59,11 @@ export function useShopStats(shopId: string, from: string, to: string, barberIds
 export function useUpdateShop(shopId: string) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (data: Partial<Pick<ApiShop, 'name' | 'address' | 'city' | 'phone' | 'email' | 'timezone'>>) =>
+    mutationFn: (data: Partial<Pick<ApiShop, 'name' | 'address' | 'city' | 'phone' | 'email'>>) =>
       api.patch(`/shops/${shopId}`, data).then(r => r.data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['shops'] }),
+    onSuccess: (_, data) => {
+      const keys = data.address || data.city ? ['shops', 'barbers', 'appointments'] : ['shops']
+      return Promise.all(keys.map(key => qc.invalidateQueries({ queryKey: [key] })))
+    },
   })
 }
