@@ -1,3 +1,4 @@
+import { BookingBar } from '@/components/layout/MobileDock'
 import { MotionPanel } from '@/components/ui/motion-panel'
 import { useState, type ReactNode } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
@@ -80,9 +81,9 @@ export default function ShopBooking({ shop, barbers, onBook, backLink }: ShopPro
           </>}
         </ChoiceGrid> : <p role="status">{t('No services available.', 'Nessun servizio disponibile.')}</p>}
       </MotionPanel>
-      <div className="booking-bar">
+      <BookingBar>
         <BookingButton barber={barber} service={service} onBook={onBook} showPending />
-      </div>
+      </BookingBar>
     </section>
   </div>
 }

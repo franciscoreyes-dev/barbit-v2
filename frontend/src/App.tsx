@@ -1,7 +1,7 @@
 import { Hint } from '@/components/ui/hint'
 import wordmark from '@/barbit.svg'
 import { isAxiosError } from 'axios'
-import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { LoaderCircle, CalendarCheck, ChartNoAxesCombined, Inbox, LogOut, RotateCcw, Scissors, X } from 'lucide-react'
@@ -10,6 +10,7 @@ import { useNotify } from '@/components/ui/feedback'
 import api from '@/lib/api'
 import { getDemo, saveCustomer, type DemoSession, type Role } from '@/lib/demo'
 import { getStoredUser, saveStaff, logout } from '@/lib/auth'
+import { DockTarget } from '@/components/layout/MobileDock'
 import { DotField } from '@/components/ui/dot-field'
 import { LanguageButton } from '@/components/ui/language-button'
 import { usePendingIndicator } from '@/hooks/usePendingIndicator'
@@ -128,6 +129,18 @@ function InboxButton({ sessionId }: { sessionId: string }) {
 function Frame({ children, menu, tools }: { children: ReactNode; menu?: ReactNode; tools?: ReactNode }) {
   const { pathname } = useLocation()
   const header = useRef<HTMLElement>(null)
+  const scrollPane = useRef<HTMLDivElement>(null)
+  const dock = useRef<HTMLDivElement>(null)
+  const [target, setTarget] = useState<HTMLElement | null>(null)
+
+  useLayoutEffect(() => {
+    const mobile = window.matchMedia('(width < 768px)')
+    const update = () => setTarget(mobile.matches ? dock.current : null)
+    update()
+    mobile.addEventListener('change', update)
+    return () => mobile.removeEventListener('change', update)
+  }, [])
+
   useEffect(() => {
     const element = header.current!
     const observer = new ResizeObserver(() => {
@@ -139,7 +152,10 @@ function Frame({ children, menu, tools }: { children: ReactNode; menu?: ReactNod
       document.documentElement.style.removeProperty('--header-height')
     }
   }, [])
-  useEffect(() => { window.scrollTo(0, 0) }, [pathname])
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0)
+    scrollPane.current?.scrollTo(0, 0)
+  }, [pathname, target])
   return <div className="app-frame" data-design="Cobalt">
     <header ref={header} className="app-head">
       <div className="frame-width head-row">
@@ -148,12 +164,17 @@ function Frame({ children, menu, tools }: { children: ReactNode; menu?: ReactNod
         <div className="tools">{tools}</div>
       </div>
     </header>
-    <div className="app-body">
-      <DotField />
-      <Suspense fallback={<p role="status" className="frame-width py-10 text-slate-600">{t('Loading…', 'Caricamento…')}</p>}>
-        {children}
-      </Suspense>
+    <div className="app-scroll" ref={scrollPane}>
+      <DockTarget.Provider value={target}>
+        <div className="app-body">
+          <DotField />
+          <Suspense fallback={<p role="status" className="frame-width py-10 text-slate-600">{t('Loading…', 'Caricamento…')}</p>}>
+            {children}
+          </Suspense>
+        </div>
+      </DockTarget.Provider>
     </div>
+    <div className="app-dock" ref={dock} />
   </div>
 }
 

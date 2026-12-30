@@ -31,7 +31,7 @@ export function DotField() {
       schedule()
     }
     window.addEventListener('pointermove', move)
-    window.addEventListener('scroll', schedule)
+    window.addEventListener('scroll', schedule, true)
     window.addEventListener('resize', schedule)
     window.addEventListener('blur', hide)
     document.documentElement.addEventListener('pointerleave', hide)
@@ -39,7 +39,7 @@ export function DotField() {
     return () => {
       cancelAnimationFrame(frame)
       window.removeEventListener('pointermove', move)
-      window.removeEventListener('scroll', schedule)
+      window.removeEventListener('scroll', schedule, true)
       window.removeEventListener('resize', schedule)
       window.removeEventListener('blur', hide)
       document.documentElement.removeEventListener('pointerleave', hide)

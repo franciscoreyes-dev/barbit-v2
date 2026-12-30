@@ -132,10 +132,11 @@
 }
 
 @media (width < 768px) {
-  html:has(.booking-bar) { scroll-padding-bottom: calc(100px + env(safe-area-inset-bottom)) }
-  :is(.app-body, .shop-study[data-design=Cobalt]):has(.booking-bar) { padding-bottom: calc(84px + env(safe-area-inset-bottom)) }
+  html:has(.shop-study .booking-bar) { scroll-padding-bottom: calc(100px + env(safe-area-inset-bottom)) }
+  .shop-study[data-design=Cobalt]:has(.booking-bar) { padding-bottom: calc(84px + env(safe-area-inset-bottom)) }
+  .shop-study[data-design=Cobalt] .booking-bar { position: fixed; inset: auto 0 0; z-index: 30 }
   [data-design=Cobalt] .booking-bar {
-    position: fixed; inset: auto 0 0; z-index: 30; margin: 0;
+    margin: 0;
     padding: 12px 4.5% calc(12px + env(safe-area-inset-bottom));
     background: var(--paper); border-top: 1px solid var(--line);
   }

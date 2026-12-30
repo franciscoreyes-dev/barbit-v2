@@ -1,3 +1,4 @@
+import { BookingBar } from '@/components/layout/MobileDock'
 import { usePanelMotion } from '@/components/ui/motion-panel'
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
@@ -139,7 +140,7 @@ function Review({ booking, draft }: { booking: Booking; draft?: Draft }) {
   }
 
   return (
-    <form className="space-y-5" onSubmit={event => { event.preventDefault(); requestCode() }}>
+    <form id="review-booking" className="space-y-5" onSubmit={event => { event.preventDefault(); requestCode() }}>
       <Summary booking={booking} />
       {demo ? (
         <p className="flex items-center gap-3 rounded-xl bg-blue-50 p-4 text-sm text-blue-900">
@@ -160,12 +161,12 @@ function Review({ booking, draft }: { booking: Booking; draft?: Draft }) {
         </div>
       )}
       {send.isError && <Failure>{t('Could not send the code. Try again.', 'Invio del codice non riuscito. Riprova.')}</Failure>}
-      <div className="booking-bar">
-        <ActionButton size="lg" className="w-full" mutation={send}
+      <BookingBar>
+        <ActionButton type="submit" form="review-booking" size="lg" className="w-full" mutation={send}
           pendingLabel={t('Sending…', 'Invio…')} successLabel={t('Code sent', 'Codice inviato')}>
           {demo ? t('Send demo code', 'Invia codice demo') : t('Send code by SMS', 'Ricevi codice via SMS')}
         </ActionButton>
-      </div>
+      </BookingBar>
     </form>
   )
 }

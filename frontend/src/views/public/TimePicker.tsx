@@ -1,3 +1,4 @@
+import { BookingBar } from '@/components/layout/MobileDock'
 import { MotionPanel } from '@/components/ui/motion-panel'
 import { useState } from 'react'
 import { ArrowRight, Clock3 } from 'lucide-react'
@@ -66,11 +67,11 @@ export default function TimePicker({ booking, day, onDay, onContinue, taken }: P
             ) : <p className="text-sm text-slate-600">{t('No times left. Try a different day.', 'Nessun orario disponibile. Prova un altro giorno.')}</p>}
         </MotionPanel>
       </div>
-      <div className="booking-bar">
+      <BookingBar>
         <Button size="lg" className="w-full" disabled={!canContinue} onClick={() => onContinue(slot)}>
           <ArrowRight size={17} aria-hidden />{t('Continue', 'Continua')}{canContinue && <span key={slot} className="selection-value">· {shopTime(slot, timezone)}</span>}
         </Button>
-      </div>
+      </BookingBar>
     </div>
   )
 }

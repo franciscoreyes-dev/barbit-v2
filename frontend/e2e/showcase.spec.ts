@@ -11,10 +11,11 @@ const link = (page:Page,name:string|RegExp) => page.getByRole('link',{name,exact
 async function check(page:Page, name?:string) {
   await page.evaluate(() => document.fonts.ready)
   expect(await page.evaluate(()=>document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+  if (page.viewportSize()!.width < 768) {
+    expect(await page.locator('.app-scroll').evaluate(el => el.scrollWidth - el.clientWidth)).toBe(0)
+  }
   if (name && process.env.CAPTURE) {
-    // Capture mobile staff screens as seen, with navigation anchored at the bottom.
-    const fixedNav = await page.locator('nav.fixed').evaluateAll(nodes => nodes.some(el => getComputedStyle(el).position === 'fixed'))
-    await page.screenshot({path:'../docs/screenshots/'+name+'.png',fullPage:!fixedNav,animations:'disabled'})
+    await page.screenshot({path:'../docs/screenshots/'+name+'.png',fullPage:page.viewportSize()!.width >= 768,animations:'disabled'})
   }
 }
 
@@ -27,7 +28,7 @@ async function checkCover(page: Page) {
     const stacked = innerWidth <= 850
     return Math.max(
       Math.abs(rect.left), Math.abs(rect.top - header.bottom),
-      Math.abs(rect.width - document.documentElement.clientWidth / (stacked ? 1 : 2)),
+      Math.abs(rect.width - header.width / (stacked ? 1 : 2)),
       Math.abs(rect.height - (innerHeight - header.height) / (stacked ? 2 : 1)),
     )
   })).toBeLessThan(1)
@@ -263,7 +264,7 @@ test('mobile booking keeps actions visible and tracks unread messages across rel
   const bar = page.locator('.booking-bar')
   async function checkBars() {
     await expect(bar).toBeVisible()
-    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+    await page.locator('.app-scroll').evaluate(el => el.scrollTo(0, el.scrollHeight))
     await expect.poll(() => page.locator('.app-head').evaluate(el => el.getBoundingClientRect().top)).toBe(0)
     await expect.poll(() => bar.evaluate(el => el.getBoundingClientRect().bottom - innerHeight)).toBe(0)
     await check(page)
@@ -420,4 +421,35 @@ test('header hints and date picker support mouse and keyboard on narrow screens'
   await expect(caption).not.toHaveText(month)
   await page.keyboard.press('Escape')
   await expect(trigger).toBeFocused()
+})
+
+test('mobile navigation stays outside the scrolling content as the viewport changes', async ({page}) => {
+  await page.setViewportSize({ width: 390, height: 740 })
+  await page.goto('/')
+  await button(page, /^Barber/).click()
+  await link(page, 'Schedule').click()
+  await expect(button(page, 'Add exception')).toBeVisible()
+  const pane = page.locator('.app-scroll')
+  const header = page.locator('.app-head')
+  const nav = page.locator('.staff-menu nav')
+  for (const height of [740, 640, 790]) {
+    await page.setViewportSize({ width: 390, height })
+    for (const fraction of [0, .5, 1]) {
+      await pane.evaluate((el, part) => el.scrollTo(0, (el.scrollHeight - el.clientHeight) * part), fraction)
+      if (fraction) expect(await pane.evaluate(el => el.scrollTop)).toBeGreaterThan(0)
+      expect(await header.evaluate(el => el.getBoundingClientRect().top)).toBe(0)
+      expect(await nav.evaluate(el => el.getBoundingClientRect().bottom)).toBe(height)
+      expect(await page.evaluate(() => window.scrollY)).toBe(0)
+    }
+    await expect(button(page, 'Add exception')).toBeInViewport({ ratio: 1 })
+  }
+  await link(page, 'Calendar').click()
+  await expect(page.locator('#cal-date')).toBeVisible()
+  await expect.poll(() => pane.evaluate(el => el.scrollTop)).toBe(0)
+  await page.setViewportSize({ width: 1200, height: 740 })
+  await expect(page.locator('.app-body .staff-menu')).toBeVisible()
+  const left = await header.locator('.wordmark').evaluate(el => el.getBoundingClientRect().left)
+  await link(page, 'Schedule').click()
+  await expect(button(page, 'Add exception')).toBeVisible()
+  expect(await header.locator('.wordmark').evaluate(el => el.getBoundingClientRect().left)).toBe(left)
 })

@@ -1,3 +1,4 @@
+import { BookingBar } from '@/components/layout/MobileDock'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useMutation } from '@tanstack/react-query'
@@ -72,7 +73,7 @@ function Verify({ draft }: { draft: Draft }) {
         <ArrowLeft size={17} aria-hidden />{t('Change time', 'Cambia orario')}
       </Link>
       <h1 className={title}>{t('Verify your number', 'Verifica il numero')}</h1>
-      <form className="mt-5 space-y-5" onSubmit={event => {
+      <form id="verify-booking" className="mt-5 space-y-5" onSubmit={event => {
         event.preventDefault()
         if (code.length !== 6 || checking.current || resend.isPending) return
         checking.current = true
@@ -110,12 +111,12 @@ function Verify({ draft }: { draft: Draft }) {
         {verify.isError && <Failure>{isAxiosError(verify.error) && verify.error.response && verify.error.response.status < 500
           ? t('Incorrect or expired code. Check it or request a new one.', 'Codice errato o scaduto. Controllalo o richiedine uno nuovo.')
           : t('Verification failed. Try again.', 'Verifica non riuscita. Riprova.')}</Failure>}
-        <div className="booking-bar">
-          <ActionButton size="lg" className="w-full" mutation={verify} disabled={code.length !== 6 || resend.isPending}
+        <BookingBar>
+          <ActionButton type="submit" form="verify-booking" size="lg" className="w-full" mutation={verify} disabled={code.length !== 6 || resend.isPending}
             pendingLabel={t('Verifying…', 'Verifica…')}>
             {t('Confirm booking', 'Conferma prenotazione')}
           </ActionButton>
-        </div>
+        </BookingBar>
         {resend.isError && <Failure>{t('Could not send another code.', 'Invio del nuovo codice non riuscito.')}</Failure>}
         <ActionButton type="button" className="w-full" variant="ghost" disabled={verify.isPending}
           mutation={resend} pendingLabel={t('Sending…', 'Invio…')} successLabel={t('Code sent', 'Codice inviato')}
@@ -192,11 +193,11 @@ function VerifiedBooking({ draft, booking }: { draft: Draft; booking: ReturnType
         <h1 className={title}>{t('Review your booking', 'Riepilogo')}</h1>
         <Summary booking={{ ...draft, startTime }} />
         {isError && <Failure>{t('Booking failed. Check your appointments before trying again.', 'Prenotazione non riuscita. Controlla i tuoi appuntamenti prima di riprovare.')}</Failure>}
-        <div className="booking-bar">
+        <BookingBar>
           <Button className="w-full" size="lg" disabled={busy} onClick={book} aria-live="polite">
             {busy ? t('Booking…', 'Prenotazione in corso…') : t('Confirm booking', 'Conferma prenotazione')}
           </Button>
-        </div>
+        </BookingBar>
         {!busy && <Link className="block min-h-11 text-center text-sm font-semibold text-blue-800" to="/mine">{t('My appointments', 'I miei appuntamenti')}</Link>}
       </div>
     </Page>
