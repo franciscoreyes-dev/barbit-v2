@@ -10,7 +10,7 @@ import { useNotify } from '@/components/ui/feedback'
 import api from '@/lib/api'
 import { getDemo, saveCustomer, type DemoSession, type Role } from '@/lib/demo'
 import { getStoredUser, saveStaff, logout } from '@/lib/auth'
-import { DockTarget } from '@/components/layout/MobileDock'
+import { DockTarget, type Dock } from '@/components/layout/MobileDock'
 import { DotField } from '@/components/ui/dot-field'
 import { LanguageButton } from '@/components/ui/language-button'
 import { usePendingIndicator } from '@/hooks/usePendingIndicator'
@@ -130,12 +130,16 @@ function Frame({ children, menu, tools }: { children: ReactNode; menu?: ReactNod
   const { pathname } = useLocation()
   const header = useRef<HTMLElement>(null)
   const scrollPane = useRef<HTMLDivElement>(null)
-  const dock = useRef<HTMLDivElement>(null)
-  const [target, setTarget] = useState<HTMLElement | null>(null)
+  const topDock = useRef<HTMLDivElement>(null)
+  const bottomDock = useRef<HTMLDivElement>(null)
+  const [target, setTarget] = useState<Dock | null>(null)
 
   useLayoutEffect(() => {
     const mobile = window.matchMedia('(width < 768px)')
-    const update = () => setTarget(mobile.matches ? dock.current : null)
+    const update = () => setTarget({
+      element: mobile.matches ? bottomDock.current! : topDock.current!,
+      mobile: mobile.matches,
+    })
     update()
     mobile.addEventListener('change', update)
     return () => mobile.removeEventListener('change', update)
@@ -146,7 +150,7 @@ function Frame({ children, menu, tools }: { children: ReactNode; menu?: ReactNod
     const pane = scrollPane.current!
     const observer = new ResizeObserver(() => {
       // Match the content edge even when the OS uses overlay scrollbars.
-      element.style.setProperty('--scrollbar-width', (pane.offsetWidth - pane.clientWidth) + 'px')
+      element.parentElement!.style.setProperty('--scrollbar-width', (pane.offsetWidth - pane.clientWidth) + 'px')
       document.documentElement.style.setProperty('--header-height', element.offsetHeight + 'px')
     })
     observer.observe(element)
@@ -168,6 +172,7 @@ function Frame({ children, menu, tools }: { children: ReactNode; menu?: ReactNod
         <div className="tools">{tools}</div>
       </div>
     </header>
+    <div className="app-subhead" ref={topDock} />
     <div className="app-scroll" ref={scrollPane}>
       <DockTarget.Provider value={target}>
         <div className="app-body">
@@ -178,7 +183,7 @@ function Frame({ children, menu, tools }: { children: ReactNode; menu?: ReactNod
         </div>
       </DockTarget.Provider>
     </div>
-    <div className="app-dock" ref={dock} />
+    <div className="app-dock" ref={bottomDock} />
   </div>
 }
 

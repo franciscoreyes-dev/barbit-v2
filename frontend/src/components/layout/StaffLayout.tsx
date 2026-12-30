@@ -1,4 +1,4 @@
-import { MobileDock } from './MobileDock'
+import { StaffNavigation } from './MobileDock'
 import { useEffect, useRef } from 'react'
 import { NavLink, Outlet, useLocation, useOutletContext } from 'react-router-dom'
 import type { LucideIcon } from 'lucide-react'
@@ -28,7 +28,7 @@ export function StaffLayout({ items }: { items: Item[] }) {
 
   return (
     <div>
-      <MobileDock>
+      <StaffNavigation>
         <div className="staff-menu border-slate-200 bg-[var(--paper)] md:border-b">
           <div className="frame-width flex items-center justify-between md:py-2">
             <nav aria-label={t('Staff navigation', 'Navigazione staff')}
@@ -43,7 +43,7 @@ export function StaffLayout({ items }: { items: Item[] }) {
             </nav>
           </div>
         </div>
-      </MobileDock>
+      </StaffNavigation>
       <main ref={main} tabIndex={-1} className="frame-width py-6 outline-none md:py-10">
         {shop.isError && <Retry retry={shop.refetch} />}
         {shop.data ? <Outlet context={shop.data} /> : !shop.isError && <Loading />}

@@ -85,9 +85,8 @@
 .app-dock { display: none }
 @media (min-width: 768px) {
   .app-scroll { scrollbar-gutter: stable }
-  .app-head { padding-inline-end: var(--scrollbar-width, 0px) }
-  .staff-menu { position: sticky; top: 0; z-index: 20 }
-  .app-scroll:has(.staff-menu) { scroll-padding-top: 76px }
+  .app-head, .staff-menu { padding-inline-end: var(--scrollbar-width, 0px) }
+  .app-subhead { flex: none }
 }
 @media (width < 768px) {
   html { overscroll-behavior-y: none }
