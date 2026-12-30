@@ -31,6 +31,7 @@ function mockClient() {
       }
       if (sql.includes('pg_namespace')) {
         const names = [...inboxes.keys()].filter(name => new RegExp(values[0]).test(name))
+        if (sql.includes('count(*)')) return { rows: [{ used: names.length }] }
         return { rows: names.map(nspname => ({ nspname })) }
       }
       if (sql.startsWith('CREATE SCHEMA')) inboxes.set(sql.split('"')[1], [])

@@ -40,7 +40,22 @@ async function otp(visitor) {
 test('isolation, invitation, JWT scope, reset and expiry', async () => {
   const [one,two] = await Promise.all([role(null,'owner'),role(null,'owner')])
   assert.notEqual(one.shopId,two.shopId)
-  assert.deepEqual((await get(one,'/shops/search')).map(s=>s.id),[one.shopId])
+  const shops = await get(one,'/shops/search')
+  assert.equal(shops.length,12)
+  assert.ok(shops.some(s=>s.id===one.shopId))
+  assert.ok((await get(two,'/shops/search')).every(s=>!shops.some(a=>a.id===s.id)))
+  const rome = shops.find(s=>s.city==='Roma')
+  const profile = await get(one,'/shops/'+rome.slug)
+  assert.equal(profile.barbers.length,3)
+  const target = {role:'owner',shopId:rome.id}
+  const owner = await request(one,'POST','/demo/session',target)
+  assert.equal((await get(owner,'/shops/mine')).id,rome.id)
+  await request(two,'POST','/demo/session',target,404)
+  process.env.DEMO_MAX_SESSIONS='2'
+  try {
+    assert.equal((await request(null,'POST','/demo/session',{role:'customer'},503)).code,'DEMO_BUSY')
+    assert.equal((await role(one,'customer')).shopId,one.shopId)
+  } finally { delete process.env.DEMO_MAX_SESSIONS }
   await request({...two,token:one.token},'GET','/shops/mine',undefined,401)
   await request(one,'POST','/barbers/invite',{email:'test@example.test'})
   const [message] = await get(one,'/demo/inbox')

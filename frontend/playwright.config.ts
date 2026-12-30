@@ -6,7 +6,7 @@ export default defineConfig({
   testDir: './e2e',
   timeout: 60000,
   workers: 1,
-  use: { baseURL, browserName:'chromium', timezoneId:'America/Los_Angeles', locale:'en-GB' },
+  use: { baseURL, browserName:'chromium', channel: process.env.PLAYWRIGHT_CHANNEL, timezoneId:'America/Los_Angeles', locale:'en-GB' },
   webServer: process.env.WEB_URL ? undefined : [
     {
       command: 'node dist/index.js',

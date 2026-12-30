@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { isDemo } from '@/lib/demo'
 import api from '@/lib/api'
 import type { ApiShop, ApiBarber } from '@/types'
 
@@ -8,7 +9,7 @@ export function useShopSearch(q: string, city: string) {
     queryFn: () =>
       api.get<ApiShop[]>('/shops/search', { params: { q: q || undefined, city: city || undefined } })
         .then(r => r.data),
-    enabled: q.length >= 2 || city.length >= 2,
+    enabled: (isDemo && !q && !city) || q.length >= 2 || city.length >= 2,
   })
 }
 

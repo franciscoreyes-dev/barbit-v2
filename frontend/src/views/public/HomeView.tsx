@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, CalendarDays, MapPin, Search } from 'lucide-react'
-import { useShopBySlug, useShopSearch } from '@/hooks/useShops'
+import { useShopSearch } from '@/hooks/useShops'
 import { Input } from '@/components/ui/input'
 import { getDemo } from '@/lib/demo'
 import { t } from '@/lib/i18n'
@@ -34,11 +34,9 @@ export default function HomeView() {
   const [name, setName] = useState('')
   const [city, setCity] = useState('')
   const slug = getDemo()?.slug
-  const featured = useShopBySlug(slug ?? '')
-  const results = useShopSearch(name.trim(), city.trim())
   const searching = name.trim().length >= 2 || city.trim().length >= 2
-  const query = searching ? results : featured
-  const shops = searching ? results.data : featured.data && [featured.data.shop]
+  const query = useShopSearch(searching ? name.trim() : '', searching ? city.trim() : '')
+  const shops = query.data?.slice().sort((a,b) => Number(b.slug === slug) - Number(a.slug === slug))
 
   return (
     <PhotoSplit title={t('Find your barber', 'Trova il tuo barbiere')} photo={shave}>

@@ -168,18 +168,18 @@ describe('POST /auth/otp/send', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/auth/otp/send',
-      payload: { phone: '+393331234567', shopId: '00000000-0000-0000-0000-000000000001' },
+      payload: { phone: '+393331234567', shopId: '00000000-0000-4000-8000-000000000001' },
     })
     expect(res.statusCode).toBe(200)
     expect(JSON.parse(res.body)).toMatchObject({ ok: true })
-    expect(sendOtp).toHaveBeenCalledWith('+393331234567', '00000000-0000-0000-0000-000000000001')
+    expect(sendOtp).toHaveBeenCalledWith('+393331234567', '00000000-0000-4000-8000-000000000001')
   })
 
   it('returns 422 on missing phone', async () => {
     const res = await app.inject({
       method: 'POST',
       url: '/auth/otp/send',
-      payload: { shopId: '00000000-0000-0000-0000-000000000001' },
+      payload: { shopId: '00000000-0000-4000-8000-000000000001' },
     })
     expect(res.statusCode).toBe(422)
   })
@@ -206,7 +206,7 @@ describe('POST /auth/otp/verify', () => {
       payload: {
         phone: '+393331234567',
         code: '123456',
-        shopId: '00000000-0000-0000-0000-000000000001',
+        shopId: '00000000-0000-4000-8000-000000000001',
       },
     })
     expect(res.statusCode).toBe(200)
@@ -222,7 +222,7 @@ describe('POST /auth/otp/verify', () => {
       payload: {
         phone: '+393331234567',
         code: '000000',
-        shopId: '00000000-0000-0000-0000-000000000001',
+        shopId: '00000000-0000-4000-8000-000000000001',
       },
     })
     expect(res.statusCode).toBe(400)
@@ -236,7 +236,7 @@ describe('POST /auth/otp/verify', () => {
       payload: {
         phone: '+393331234567',
         code: '12345',
-        shopId: '00000000-0000-0000-0000-000000000001',
+        shopId: '00000000-0000-4000-8000-000000000001',
       },
     })
     expect(res.statusCode).toBe(422)

@@ -49,10 +49,10 @@ function buildTestApp() {
 }
 
 const app = buildTestApp()
-const barberId = '00000000-0000-0000-0000-000000000001'
-const serviceId = '00000000-0000-0000-0000-000000000002'
-const appointmentId = '00000000-0000-0000-0000-000000000003'
-const shopId = '00000000-0000-0000-0000-000000000004'
+const barberId = '00000000-0000-4000-8000-000000000001'
+const serviceId = '00000000-0000-4000-8000-000000000002'
+const appointmentId = '00000000-0000-4000-8000-000000000003'
+const shopId = '00000000-0000-4000-8000-000000000004'
 
 describe('POST /appointments', () => {
   beforeEach(() => vi.clearAllMocks())

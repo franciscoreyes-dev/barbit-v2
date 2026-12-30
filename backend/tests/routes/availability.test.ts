@@ -32,8 +32,8 @@ function buildTestApp() {
 }
 
 const app = buildTestApp()
-const barberId = '00000000-0000-0000-0000-000000000001'
-const serviceId = '00000000-0000-0000-0000-000000000002'
+const barberId = '00000000-0000-4000-8000-000000000001'
+const serviceId = '00000000-0000-4000-8000-000000000002'
 
 const validDays = Array.from({ length: 7 }, (_, i) => ({
   day_of_week: i,

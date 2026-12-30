@@ -6,7 +6,15 @@ import { AppError } from '../lib/errors'
 import { DemoScope, schemaPattern } from './context'
 import { seedDemo } from './seed'
 
-const lifetime = 2 * 60 * 60 * 1000
+const lifetime = 45 * 60 * 1000
+let pending = 0
+let cleaning = false
+
+function capacity() {
+  const value = Number(process.env.DEMO_MAX_SESSIONS ?? 32)
+  if (!Number.isInteger(value) || value < 1 || value > 200) throw new Error('Invalid DEMO_MAX_SESSIONS')
+  return value
+}
 const dir = join(__dirname, '../db/migrations')
 let migrations: string[] | undefined
 
@@ -32,6 +40,16 @@ export async function lookupSession(id: unknown): Promise<DemoScope> {
 }
 
 export async function createSession(previous?: DemoScope) {
+  if (pending >= 3) throw new AppError('DEMO_BUSY', 503)
+  pending++
+  try {
+    return await provision(previous)
+  } finally {
+    pending--
+  }
+}
+
+async function provision(previous?: DemoScope) {
   const sessionId = randomBytes(32).toString('base64url')
   const expiresAt = Date.now() + lifetime
   const schema = prefix(sessionId) + expiresAt
@@ -41,9 +59,15 @@ export async function createSession(previous?: DemoScope) {
   const client = await connectDemo()
   try {
     await client.query('BEGIN')
-    // Serialize the first btree_gist install when two visitors arrive on a fresh DB.
-    await client.query(`SELECT pg_advisory_xact_lock(43672601)
-      WHERE NOT EXISTS (SELECT FROM pg_extension WHERE extname = 'btree_gist')`)
+    // Serialize admission across replicas, including extension installation and reset.
+    await client.query("SET LOCAL lock_timeout = '3s'")
+    await client.query('SELECT pg_advisory_xact_lock(43672601)')
+    if (!previous) {
+      const result = await client.query(
+        'SELECT count(*)::int AS used FROM pg_catalog.pg_namespace WHERE nspname ~ $1',
+        [schemaPattern.source])
+      if (result.rows[0].used >= capacity()) throw new AppError('DEMO_BUSY', 503)
+    }
     if (previous) {
       if (!schemaPattern.test(previous.schema)) throw new AppError('DEMO_EXPIRED', 401)
       await client.query(`DROP SCHEMA "${previous.schema}" CASCADE`)
@@ -56,6 +80,7 @@ export async function createSession(previous?: DemoScope) {
     return { sessionId, scope: { schema, expiresAt } }
   } catch (error) {
     await client.query('ROLLBACK')
+    if ((error as { code?: string }).code === '55P03') throw new AppError('DEMO_BUSY', 503)
     if (previous && (error as { code?: string }).code === '3F000') {
       throw new AppError('DEMO_EXPIRED', 401)
     }
@@ -68,10 +93,20 @@ export async function createSession(previous?: DemoScope) {
 // The schema name carries only a digest and deadline. Cleanup also covers
 // expired sessions left by a previous process, without a shared visitor table.
 export async function cleanupSessions() {
+  if (cleaning) return
+  cleaning = true
+  try {
+    await dropExpired()
+  } finally {
+    cleaning = false
+  }
+}
+
+async function dropExpired() {
   const client = await connectDemo()
   try {
     const { rows } = await client.query(
-      'SELECT nspname FROM pg_catalog.pg_namespace WHERE nspname ~ $1',
+      'SELECT nspname FROM pg_catalog.pg_namespace WHERE nspname ~ $1 ORDER BY right(nspname, 13) LIMIT 4',
       [schemaPattern.source]
     )
     for (const { nspname } of rows) {

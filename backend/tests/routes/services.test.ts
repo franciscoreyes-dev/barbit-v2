@@ -204,7 +204,7 @@ describe('POST /barbers/:id/services', () => {
   })
 
   it('accepts optional service_catalog_id and price', async () => {
-    const catalogId = '00000000-0000-0000-0000-000000000001'
+    const catalogId = '00000000-0000-4000-8000-000000000001'
     const inserted = { id: 'svc-new', barber_id: 'b-1', service_catalog_id: catalogId, name: 'Taglio', duration_minutes: 30, price: '15.00', is_active: true }
     vi.mocked(addBarberService).mockResolvedValue(inserted)
 

@@ -19,8 +19,9 @@ paths:
   /demo/session:
     post:
       summary: "Create a visitor or switch role with the current visitor header"
+      description: "At capacity returns 503 DEMO_BUSY with Retry-After in seconds."
       security: [{},{"Visitor":[]}]
-      requestBody: {"required":true,"content":{"application/json":{"schema":{"type":"object","required":["role"],"properties":{"role":{"type":"string","enum":["customer","barber","owner"]}}}}}}
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"type":"object","required":["role"],"properties":{"shopId":{"type":"string","format":"uuid"},"barberId":{"type":"string","format":"uuid"},"role":{"type":"string","enum":["customer","barber","owner"]}}}}}}
       responses:
         '200': {"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/DemoSession"}}}}
         '409': {"description":"DEMO_BARBER_INACTIVE","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
@@ -28,6 +29,7 @@ paths:
   /demo/reset:
     post:
       summary: "Rotate this visitor and rebuild their shop"
+      description: "At capacity returns 503 DEMO_BUSY with Retry-After in seconds."
       security: [{"Visitor":[]}]
       requestBody: {"required":true,"content":{"application/json":{"schema":{"type":"object","required":["role"],"properties":{"role":{"type":"string","enum":["customer","barber","owner"]}}}}}}
       responses:

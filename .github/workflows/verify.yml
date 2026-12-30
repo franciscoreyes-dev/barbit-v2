@@ -33,6 +33,7 @@ jobs:
       - run: echo "JWT_SECRET=$(openssl rand -hex 48)" >> "$GITHUB_ENV"
       - run: npm ci --prefix backend
       - run: npm ci --prefix frontend
+      - run: npm audit --prefix backend && npm audit --prefix frontend
       - run: npm run lint --prefix frontend
       - run: npm run typecheck --prefix backend && npm run typecheck --prefix frontend
       - run: npm test --prefix backend && npm test --prefix frontend
@@ -41,6 +42,7 @@ jobs:
       - run: npm run integration --prefix backend
         env:
           DEMO_MODE: "true"
-      - run: npx playwright install --with-deps chromium
-        working-directory: frontend
+      - run: google-chrome --version
       - run: npm run e2e --prefix frontend
+        env:
+          PLAYWRIGHT_CHANNEL: chrome

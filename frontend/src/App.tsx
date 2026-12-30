@@ -34,7 +34,9 @@ function useSwitch() {
   const navigate = useNavigate()
   return useMutation({
     mutationFn: async ({ role, reset }: {role:Role, reset?:boolean}) =>
-      (await api.post<DemoSession>(reset ? '/demo/reset' : '/demo/session', {role})).data,
+      (await api.post<DemoSession>(reset ? '/demo/reset' : '/demo/session', {
+        role, shopId: reset ? undefined : getDemo()?.shopId, barberId: reset ? undefined : getDemo()?.barberId,
+      })).data,
     onSuccess: async (data, input) => {
       await client.cancelQueries()
       client.clear()
@@ -53,9 +55,14 @@ function useSwitch() {
 }
 
 function SwitchError({ error }: {error:unknown}) {
+  if (isAxiosError(error) && error.response?.data?.code === 'DEMO_BUSY') {
+    return <p role="alert" className="p-3 text-center bg-red-50 text-red-800 text-sm">
+      {t('The demo is busy. Try again in a minute.', 'Demo occupata. Riprova tra un minuto.')}
+    </p>
+  }
   if (isAxiosError(error) && error.response?.data?.code === 'DEMO_BARBER_INACTIVE') {
     return <p role="alert" className="p-3 text-center bg-red-50 text-red-800 text-sm">
-      {t('Andrea is inactive. Choose Owner → Barbers to reactivate him.', 'Andrea non è attivo. Seleziona Titolare → Barbieri per riattivarlo.')}
+      {t('This barber is inactive. Choose Owner → Barbers to reactivate them.', 'Barbiere non attivo. Seleziona Titolare → Barbieri per riattivarlo.')}
     </p>
   }
   return <p role="alert" className="p-3 text-center bg-red-50 text-red-800 text-sm">

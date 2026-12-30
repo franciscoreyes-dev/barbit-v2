@@ -130,6 +130,20 @@ for (const width of [360,768,1440]) {
   })
 }
 
+test('browse the directory and switch to a different team', async ({page}) => {
+  await page.goto('/')
+  await button(page,/^Customer/).click()
+  await expect(page.locator('a[href^="/shop/"]')).toHaveCount(12)
+  await page.locator('#search-city').fill('Roma')
+  await link(page,/Rasoio Trastevere/).click()
+  await page.getByRole('radio',{name:'Clara Neri'}).check()
+  await page.getByRole('radio',{name:/Classic Cut/}).check()
+  await button(page,/Choose date & time/).click()
+  await expect(page.locator('#booking-date')).toBeVisible()
+  await button(page,'Owner').click()
+  await expect(button(page,'Clara Neri')).toBeVisible()
+})
+
 test('real 409 retains verified identity and excludes the taken time',async({page})=>{
   await begin(page)
   // Submit a second real request just before the UI posts the same slot.

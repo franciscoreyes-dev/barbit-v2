@@ -21,8 +21,9 @@ export function buildApp() {
     credentials: true,
   })
 
-  app.setErrorHandler((error, _req, reply) => {
+  app.setErrorHandler<import('fastify').FastifyError>((error, _req, reply) => {
     if (error instanceof AppError) {
+      if (error.code === 'DEMO_BUSY') reply.header('Retry-After', '60')
       reply.code(error.statusCode).send({ code: error.code })
     } else {
       console.error('Request failed', error.code ?? error.name)
@@ -36,10 +37,12 @@ export function buildApp() {
   app.get('/health', async () => ({ status: 'ok' }))
   app.register(rateLimit, {
     timeWindow: '1 minute',
-    keyGenerator: req => req.ip + ':' + req.routeOptions.url,
+    keyGenerator: req => req.ip + ':' + req.routeOptions.url +
+      (req.routeOptions.url === '/demo/session' && req.headers['x-demo-session'] !== undefined ? ':switch' : ''),
     max: req => {
       const url = req.routeOptions.url
-      if (url === '/demo/session' || url === '/demo/reset') return 30
+      if (url === '/demo/reset') return 6
+      if (url === '/demo/session') return req.headers['x-demo-session'] === undefined ? 20 : 60
       if (url?.startsWith('/auth/') || url === '/barbers/invite') return 15
       return 240
     },

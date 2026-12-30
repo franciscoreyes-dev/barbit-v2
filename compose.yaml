@@ -20,6 +20,7 @@ services:
         condition: service_healthy
     environment:
       DATABASE_URL: postgres://postgres@db:5432/barbit_demo
+      DEMO_MAX_SESSIONS: ${DEMO_MAX_SESSIONS:-32}
       DEMO_MODE: "true"
       NOTIFICATION_TRANSPORT: fake
       FRONTEND_URL: http://127.0.0.1:${BARBIT_PORT:-54173}
