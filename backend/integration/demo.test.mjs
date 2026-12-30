@@ -37,6 +37,19 @@ async function otp(visitor) {
   return {...visitor,token}
 }
 
+test('cross-origin clients can preflight calendar and booking mutations', async () => {
+  const origin = process.env.FRONTEND_URL || 'http://localhost:5173'
+  for (const method of ['PATCH','PUT','DELETE']) {
+    const response = await app.inject({method:'OPTIONS',url:'/appointments/example',headers:{
+      origin, 'access-control-request-method':method,
+      'access-control-request-headers':'authorization,x-demo-session,content-type',
+    }})
+    assert.equal(response.statusCode,204)
+    assert.equal(response.headers['access-control-allow-origin'],origin)
+    assert.ok(response.headers['access-control-allow-methods'].split(/, */).includes(method))
+  }
+})
+
 test('isolation, invitation, JWT scope, reset and expiry', async () => {
   const [one,two] = await Promise.all([role(null,'owner'),role(null,'owner')])
   assert.notEqual(one.shopId,two.shopId)

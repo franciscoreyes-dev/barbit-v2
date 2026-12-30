@@ -19,6 +19,7 @@ export function buildApp() {
   app.register(cors, {
     origin: process.env.FRONTEND_URL || 'http://localhost:5173',
     credentials: true,
+    methods: ['GET', 'HEAD', 'POST', 'PATCH', 'PUT', 'DELETE'],
   })
 
   app.setErrorHandler<import('fastify').FastifyError>((error, _req, reply) => {
