@@ -140,7 +140,7 @@ function Frame({ children, menu, tools }: { children: ReactNode; menu?: ReactNod
   return <div className="app-frame" data-design="Cobalt">
     <header ref={header} className="app-head">
       <div className="frame-width head-row">
-        <Link to="/" className="wordmark"><img src={wordmark} alt="Barbit" /></Link>
+        <Link to="/" className="wordmark"><picture><source media="(max-width: 560px)" srcSet="/mark.svg" /><img src={wordmark} alt="Barbit" /></picture></Link>
         {menu}
         <div className="tools">{tools}</div>
       </div>

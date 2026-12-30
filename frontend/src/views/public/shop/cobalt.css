@@ -21,7 +21,7 @@
 @media (max-width: 560px) { .studio-controls { top: 12px; right: 12px } }
 /* Both single covers and shop galleries share the space below the live header. */
 [data-design=Cobalt] .photo-split {
-  --view-height: calc(100dvh - var(--header-height, 82px));
+  --view-height: calc(100dvh - var(--header-height, 64px));
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   width: 100%;
@@ -38,7 +38,7 @@
 }
 [data-design=Cobalt] .photo-split > .studio-gallery {
   position: sticky;
-  top: var(--header-height, 82px);
+  top: var(--header-height, 64px);
   align-self: start;
   min-height: var(--view-height);
   border-radius: 0;

@@ -183,7 +183,7 @@
   align-self: start;
 }
 @media (max-width: 560px) {
-  .shop-study[data-design=Cobalt] { --header-height: 68px }
+  .shop-study[data-design=Cobalt] { --header-height: 60px }
 }
 [data-design=Cobalt] .shop-empty {
   width: var(--content-width);
