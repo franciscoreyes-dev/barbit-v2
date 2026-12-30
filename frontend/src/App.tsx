@@ -143,10 +143,14 @@ function Frame({ children, menu, tools }: { children: ReactNode; menu?: ReactNod
 
   useEffect(() => {
     const element = header.current!
+    const pane = scrollPane.current!
     const observer = new ResizeObserver(() => {
+      // Match the content edge even when the OS uses overlay scrollbars.
+      element.style.setProperty('--scrollbar-width', (pane.offsetWidth - pane.clientWidth) + 'px')
       document.documentElement.style.setProperty('--header-height', element.offsetHeight + 'px')
     })
     observer.observe(element)
+    observer.observe(pane)
     return () => {
       observer.disconnect()
       document.documentElement.style.removeProperty('--header-height')

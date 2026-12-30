@@ -11,9 +11,7 @@ const link = (page:Page,name:string|RegExp) => page.getByRole('link',{name,exact
 async function check(page:Page, name?:string) {
   await page.evaluate(() => document.fonts.ready)
   expect(await page.evaluate(()=>document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-  if (page.viewportSize()!.width < 768) {
-    expect(await page.locator('.app-scroll').evaluate(el => el.scrollWidth - el.clientWidth)).toBe(0)
-  }
+  expect(await page.locator('.app-scroll').evaluate(el => el.scrollWidth - el.clientWidth)).toBe(0)
   if (name && process.env.CAPTURE) {
     await page.screenshot({path:'../docs/screenshots/'+name+'.png',fullPage:page.viewportSize()!.width >= 768,animations:'disabled'})
   }
@@ -28,7 +26,7 @@ async function checkCover(page: Page) {
     const stacked = innerWidth <= 850
     return Math.max(
       Math.abs(rect.left), Math.abs(rect.top - header.bottom),
-      Math.abs(rect.width - header.width / (stacked ? 1 : 2)),
+      Math.abs(rect.width - document.querySelector('.app-scroll')!.clientWidth / (stacked ? 1 : 2)),
       Math.abs(rect.height - (innerHeight - header.height) / (stacked ? 2 : 1)),
     )
   })).toBeLessThan(1)
@@ -452,4 +450,11 @@ test('mobile navigation stays outside the scrolling content as the viewport chan
   await link(page, 'Schedule').click()
   await expect(button(page, 'Add exception')).toBeVisible()
   expect(await header.locator('.wordmark').evaluate(el => el.getBoundingClientRect().left)).toBe(left)
+  const bottom = await header.evaluate(el => el.getBoundingClientRect().bottom)
+  expect(await pane.evaluate(el => el.getBoundingClientRect().top)).toBe(bottom)
+  await pane.evaluate(el => el.scrollTo(0, el.scrollHeight))
+  expect(await pane.evaluate(el => el.scrollTop)).toBeGreaterThan(0)
+  expect(await page.locator('.staff-menu').evaluate(el => el.getBoundingClientRect().top)).toBe(bottom)
+  expect(await page.locator('main.frame-width').evaluate(el => el.getBoundingClientRect().left)).toBe(left)
+  expect(await page.evaluate(() => window.scrollY)).toBe(0)
 })

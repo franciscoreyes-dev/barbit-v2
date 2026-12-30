@@ -38,12 +38,15 @@
 }
 [data-design=Cobalt] .photo-split > .studio-gallery {
   position: sticky;
-  top: var(--header-height, 64px);
+  top: 0;
   align-self: start;
   min-height: var(--view-height);
   border-radius: 0;
   padding: 88px clamp(32px, 4vw, 80px) clamp(36px, 7vh, 80px);
   background: color-mix(in srgb, var(--accent) 78%, var(--ink));
+}
+@media (width > 850px) {
+  .shop-study[data-design=Cobalt] .photo-split > .studio-gallery { top: var(--header-height, 64px) }
 }
 [data-design=Cobalt] .studio-photo {
   z-index: -3;

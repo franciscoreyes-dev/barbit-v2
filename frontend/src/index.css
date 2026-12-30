@@ -70,37 +70,30 @@
     scrollbar-color: #7e8ebd transparent;
   }
 }
-@media (min-width: 768px) {
-  html { scrollbar-gutter: stable }
-}
-.app-scroll { display: contents }
-.app-dock { display: none }
-.app-frame { min-height: 100svh; display: flex; flex-direction: column }
-.app-body { position: relative; flex: 1; isolation: isolate; display: flow-root }
-.app-body > .dot-field { position: absolute; inset: 0 }
-.frame-width { width: var(--content-width); margin-inline: auto }
+.app-frame { height: 100dvh; display: flex; flex-direction: column; overflow: clip }
 .app-head {
-  position: sticky; top: 0; z-index: 40; background: var(--paper);
+  position: relative; flex: none; z-index: 40; background: var(--paper);
   border-bottom: 1px solid var(--line);
 }
-html { scroll-padding-top: calc(var(--header-height, 65px) + 12px) }
-@media (min-width: 768px) {
-  .staff-menu { position: sticky; top: var(--header-height, 65px); z-index: 20 }
-  html:has(.staff-menu) { scroll-padding-top: calc(var(--header-height, 65px) + 76px) }
+.app-scroll {
+  flex: 1; min-height: 0; overflow-y: auto;
+  overscroll-behavior-y: contain; scroll-padding-block: 12px;
 }
-
+.app-body { min-height: 100%; position: relative; isolation: isolate; display: flow-root }
+.app-body > .dot-field { position: absolute; inset: 0 }
+.frame-width { width: var(--content-width); margin-inline: auto }
+.app-dock { display: none }
+@media (min-width: 768px) {
+  .app-scroll { scrollbar-gutter: stable }
+  .app-head { padding-inline-end: var(--scrollbar-width, 0px) }
+  .staff-menu { position: sticky; top: 0; z-index: 20 }
+  .app-scroll:has(.staff-menu) { scroll-padding-top: 76px }
+}
 @media (width < 768px) {
-  html { scroll-padding-top: 0; overscroll-behavior-y: none }
-  .app-frame { height: 100dvh; min-height: 0; overflow: clip }
-  .app-head, .app-dock { position: relative; flex: none }
+  html { overscroll-behavior-y: none }
   .app-head { padding-top: env(safe-area-inset-top) }
-  .app-dock { display: block; z-index: 30 }
+  .app-dock { display: block; position: relative; flex: none; z-index: 30 }
   .app-dock .frame-width { width: 100% }
-  .app-scroll {
-    display: block; flex: 1; min-height: 0; overflow-y: auto;
-    overscroll-behavior-y: contain; scroll-padding-block: 12px;
-  }
-  .app-body { min-height: 100% }
 }
 
 button[data-feedback=success] { color: #1c30b0; background: var(--wash); box-shadow: inset 0 0 0 1px #bbc6ff; cursor: default }
