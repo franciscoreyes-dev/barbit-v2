@@ -41,6 +41,9 @@ const draft: Draft = {
 function render(view: ReactElement, route: string, path: string, state?: object) {
   const { pathname, search } = new URL(path, 'https://example.test')
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, refetchOnMount: false } } })
+  client.setQueryData(['shops', 'search', { q: '', city: '' }], [
+    { ...shop, id: 'other', slug: 'darsena', name: 'Studio Darsena' }, shop,
+  ])
   client.setQueryData(['shops', shop.slug], {
     shop,
     barbers: [
@@ -71,6 +74,8 @@ describe('customer journey', () => {
   it('shows the visitor’s own shop before searching', () => {
     const html = render(<HomeView />, '/explore', '/explore')
     expect(html).toContain('Officina Barber')
+    expect(html).toContain('Studio Darsena')
+    expect(html.indexOf('Officina Barber')).toBeLessThan(html.indexOf('Studio Darsena'))
     expect(html).toContain('href="/shop/officina"')
     expect(html).toContain('role="search"')
   })
