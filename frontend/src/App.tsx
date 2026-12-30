@@ -1,3 +1,4 @@
+import { Hint } from '@/components/ui/hint'
 import wordmark from '@/barbit.svg'
 import { isAxiosError } from 'axios'
 import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
@@ -97,14 +98,16 @@ function InboxButton({ sessionId }: { sessionId: string }) {
   }, [open, unread, count, key])
   const title = t('Inbox', 'Messaggi')
   return <>
-    <button className="relative" aria-label={title} title={title} aria-haspopup="dialog"
-      aria-describedby={unread ? 'inbox-unread' : undefined}
-      onClick={() => { dialog.current?.showModal(); setOpen(true); void inbox.refetch() }}>
-      <Inbox size={18} aria-hidden />
-      {unread && <span className="inbox-dot" id="inbox-unread">
-        <span className="sr-only">{t('Unread messages', 'Messaggi non letti')}</span>
-      </span>}
-    </button>
+    <Hint title={title}>
+      <button className="relative" aria-label={title} aria-haspopup="dialog"
+        aria-describedby={unread ? 'inbox-unread' : undefined}
+        onClick={() => { dialog.current?.showModal(); setOpen(true); void inbox.refetch() }}>
+        <Inbox size={18} aria-hidden />
+        {unread && <span className="inbox-dot" id="inbox-unread">
+          <span className="sr-only">{t('Unread messages', 'Messaggi non letti')}</span>
+        </span>}
+      </button>
+    </Hint>
     <dialog className="m-auto w-[min(94vw,420px)] p-6 rounded-2xl backdrop:bg-black/50" ref={dialog} onClose={() => setOpen(false)} aria-labelledby="inbox">
       <div className="flex items-center justify-between mb-5">
         <h2 className="text-xl" id="inbox">{title}</h2>
@@ -189,7 +192,12 @@ export function DemoFrame() {
         </button>)}
       </nav>}
     tools={<>
-        {session && <><InboxButton key={session.sessionId} sessionId={session.sessionId} /><button aria-label={resetText} title={resetText} disabled={action.isPending} onClick={() => setReset(true)}><RotateCcw size={17}/></button></>}
+        {session && <>
+          <InboxButton key={session.sessionId} sessionId={session.sessionId} />
+          <Hint title={resetText}>
+            <button aria-label={resetText} disabled={action.isPending} onClick={() => setReset(true)}><RotateCcw size={17}/></button>
+          </Hint>
+        </>}
         <LanguageButton />
     </>}>
     {action.isError && <SwitchError error={action.error}/>}

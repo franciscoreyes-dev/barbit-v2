@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { ArrowRight, Clock3 } from 'lucide-react'
 import { useSlots } from '@/hooks/useSlots'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { DatePicker } from '@/components/ui/date-picker'
 import { DayStrip } from '@/components/ui/day-strip'
 import { shopDay, shopTime, t } from '@/lib/i18n'
 import { calendarDay, type Booking } from './customer'
@@ -40,8 +40,8 @@ export default function TimePicker({ booking, day, onDay, onContinue, taken }: P
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <label htmlFor="booking-date" className="text-lg font-semibold">{t('Date', 'Data')}</label>
-        <Input id="booking-date" className="h-11 w-auto max-w-full rounded-xl text-base" type="date"
-          min={today} value={day} onChange={event => selectDay(event.target.value)} />
+        <DatePicker id="booking-date" label={t('Date', 'Data')} className="w-40"
+          min={today} today={today} value={day} onChange={selectDay} />
       </div>
       <DayStrip days={Array.from({ length: 7 }, (_, i) => calendarDay(firstDay, i))}
         today={today} selected={day} onSelect={selectDay} />

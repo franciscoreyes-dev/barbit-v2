@@ -1,3 +1,4 @@
+import { Hint } from '@/components/ui/hint'
 import { ActionButton } from '@/components/ui/action-button'
 import { useNotify } from '@/components/ui/feedback'
 import { useState } from 'react'
@@ -151,13 +152,15 @@ function ServiceForm({ barberId, service, close }: {
           </legend>
           <div className="grid grid-cols-4 gap-2">
             {(Object.keys(iconNames) as ServiceIcon[]).map(key =>
-              <label key={key} className="cursor-pointer" title={iconNames[key]}>
-                <input className="peer sr-only" type="radio" name="icon" value={key}
-                  aria-label={iconNames[key]} checked={icon === key} onChange={() => setIcon(key)} />
-                <span className="flex h-12 items-center justify-center rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-50 peer-checked:border-blue-600 peer-checked:bg-blue-50 peer-checked:text-blue-600 peer-checked:ring-1 peer-checked:ring-blue-600 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-blue-800">
-                  <ToolIcon name={name} icon={key} />
-                </span>
-              </label>
+              <Hint key={key} title={iconNames[key]}>
+                <label className="cursor-pointer">
+                  <input className="peer sr-only" type="radio" name="icon" value={key}
+                    aria-label={iconNames[key]} checked={icon === key} onChange={() => setIcon(key)} />
+                  <span className="flex h-12 items-center justify-center rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-50 peer-checked:border-blue-600 peer-checked:bg-blue-50 peer-checked:text-blue-600 peer-checked:ring-1 peer-checked:ring-blue-600 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-blue-800">
+                    <ToolIcon name={name} icon={key} />
+                  </span>
+                </label>
+              </Hint>
             )}
           </div>
         </fieldset>

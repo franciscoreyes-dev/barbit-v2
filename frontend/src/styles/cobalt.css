@@ -95,12 +95,14 @@
 
 @media (forced-colors: none) {
   :is(.cobalt-action, [data-design=Cobalt] .shop-book):not(:disabled)::before,
+  .calendar-popover .rdp-selected button::before,
   [data-design=Cobalt] .studio-gallery::before,
   .choice-card :checked ~ .choice-indicator::before {
     --grain-strength: var(--grain-action);
     --grain-blend: soft-light;
   }
   :is(.cobalt-action, [data-design=Cobalt] .shop-book):not(:disabled),
+  .calendar-popover .rdp-selected button,
   .choice-card :checked ~ .choice-indicator, .choice-card:has(:checked),
   .selected-day, .pick[aria-pressed=true], .role-switch [aria-pressed=true],
   .app-frame nav [aria-current=page], [data-design=Cobalt] .studio-gallery, .grain-photo {
@@ -139,3 +141,11 @@
   }
   [data-design=Cobalt] .booking-bar > button { display: flex; width: 100%; max-width: 640px; margin: 0 auto }
 }
+
+.control-hint {
+  z-index: 80; max-width: min(240px, 90vw); padding: 7px 11px;
+  color: white; background: var(--ink); border-radius: 10px;
+  font: 500 13px/1.4 var(--type); box-shadow: 0 4px 14px #13182b20;
+  animation: fade-in .14s ease-out;
+}
+.control-hint svg { fill: var(--ink) }

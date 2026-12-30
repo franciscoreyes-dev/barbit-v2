@@ -275,8 +275,7 @@ button[data-feedback=error] { color: #a61729; background: #fff1f3; box-shadow: i
 }
 :is(button:enabled, a[href]):active { scale: .978; transition-duration: 75ms }
 :is(.role-list button, a.group, button.w-full):active { scale: .99 }
-:is(button, a) :is(.lucide-arrow-right, .lucide-arrow-left, .lucide-chevron-right, .lucide-chevron-left),
-.staff-menu a svg, .tools svg { transition: translate var(--control-motion), scale var(--control-motion) }
+:is(button, a) :is(.lucide-arrow-right, .lucide-arrow-left, .lucide-chevron-right, .lucide-chevron-left) { transition: translate var(--control-motion) }
 :is(.staff-menu [aria-current=page], .pick[aria-pressed=true]) > svg { scale: 1.08 }
 .pick[aria-pressed=true] { animation: settle .26s var(--ease-out-quart) }
 @keyframes settle { from { transform: scale(.975) } 60% { transform: scale(1.012) } }
@@ -298,9 +297,8 @@ dialog[open]::backdrop { animation: fade-in .2s ease-out }
   :is(.role-list button:enabled, a.group, button.hover\:border-blue-600:enabled):hover {
     box-shadow: 0 4px 14px #304ffe10; background-color: #f7f8ff;
   }
-  :is(button:enabled,a):hover :is(.lucide-arrow-right,.lucide-chevron-right) { translate: 2px 0 }
-  :is(button:enabled,a):hover :is(.lucide-arrow-left,.lucide-chevron-left) { translate: -2px 0 }
-  :is(.staff-menu a,.tools button:enabled):hover svg { translate: 0 -1px }
+  :is(button:enabled,a)[aria-label]:hover :is(.lucide-arrow-right,.lucide-chevron-right) { translate: 2px 0 }
+  :is(button:enabled,a)[aria-label]:hover :is(.lucide-arrow-left,.lucide-chevron-left) { translate: -2px 0 }
   .feedback-toast button:hover { background-color: #ffffff20 }
   .schedule-switch:enabled:hover { box-shadow: 0 0 0 4px #304ffe13 }
   button.cobalt-action:enabled:hover { box-shadow: 0 4px 12px #304ffe33 }

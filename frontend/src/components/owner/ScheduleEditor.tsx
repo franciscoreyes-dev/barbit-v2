@@ -1,3 +1,4 @@
+import { DatePicker } from '@/components/ui/date-picker'
 import { ActionButton } from '@/components/ui/action-button'
 import { useNotify } from '@/components/ui/feedback'
 import { useState } from 'react'
@@ -175,10 +176,11 @@ function Exceptions({ barberId }: Props) {
             } })
         }}>
         <fieldset disabled={busy} className="min-w-0 space-y-3">
-          <label className={field}>
-            <span>{t('Exception date', 'Data eccezione')}</span>
-            <Input required type="date" min={today} max="9999-12-31" value={date} onChange={e => setDate(e.target.value)} />
-          </label>
+          <div className={field}>
+            <label htmlFor="exception-date">{t('Exception date', 'Data eccezione')}</label>
+            <DatePicker id="exception-date" label={t('Exception date', 'Data eccezione')} className="w-full"
+              min={today} today={today} value={date} onChange={day => { add.reset(); remove.reset(); setDate(day) }} />
+          </div>
           <label className="flex min-h-11 items-center gap-2 text-sm font-semibold">
             <input type="checkbox" checked={off} onChange={e => setOff(e.target.checked)} className="schedule-switch" />
             {t('Day off', 'Giorno libero')}

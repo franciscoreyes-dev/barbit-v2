@@ -1,5 +1,6 @@
 import type React from 'react'
 import { cva, type VariantProps } from 'class-variance-authority'
+import { Hint } from './hint'
 import { cn } from '@/lib/utils'
 
 export const buttonVariants = cva(
@@ -27,6 +28,7 @@ interface ButtonProps
   extends React.ButtonHTMLAttributes<HTMLButtonElement>,
     VariantProps<typeof buttonVariants> {}
 
-export function Button({ className, variant, size, ...props }: ButtonProps) {
-  return <button className={cn(buttonVariants({ variant, size, className }))} {...props} />
+export function Button({ className, variant, size, title, ...props }: ButtonProps) {
+  const button = <button className={cn(buttonVariants({ variant, size, className }))} {...props} />
+  return title ? <Hint title={title}>{button}</Hint> : button
 }

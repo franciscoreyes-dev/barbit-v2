@@ -1,3 +1,4 @@
+import { Hint } from '@/components/ui/hint'
 import { useEffect, useId, useRef, useState } from 'react'
 import { Check, ChevronDown, Languages } from 'lucide-react'
 import { lang, t } from '@/lib/i18n'
@@ -45,12 +46,14 @@ export function LanguageButton() {
         options[(index + step + options.length) % options.length].focus()
       }
     }}>
-    <button ref={trigger} type="button" className="language-button" aria-label={label} title={label}
-      aria-haspopup="menu" aria-expanded={open} aria-controls={id} onClick={() => { focusLast.current = false; setOpen(!open) }}>
-      <Languages size={19} aria-hidden />
-      <span>{lang.toUpperCase()}</span>
-      <ChevronDown size={14} aria-hidden />
-    </button>
+    <Hint title={label}>
+      <button ref={trigger} type="button" className="language-button" aria-label={label}
+        aria-haspopup="menu" aria-expanded={open} aria-controls={id} onClick={() => { focusLast.current = false; setOpen(!open) }}>
+        <Languages size={19} aria-hidden />
+        <span>{lang.toUpperCase()}</span>
+        <ChevronDown size={14} aria-hidden />
+      </button>
+    </Hint>
     <div id={id} role="menu" aria-label={label} hidden={!open}>
       {languages.map(([code, name]) =>
         <button key={code} type="button" role="menuitemradio" aria-checked={lang === code} lang={code}

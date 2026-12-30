@@ -1,7 +1,7 @@
 import { usePanelMotion } from '@/components/ui/motion-panel'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { DayStrip } from '@/components/ui/day-strip'
-import { Input } from '@/components/ui/input'
+import { DatePicker } from '@/components/ui/date-picker'
 import { locale, t } from '@/lib/i18n'
 import { moveDay, weekOf } from './calendar'
 
@@ -46,9 +46,8 @@ export function DateControls({ date, today, week, onChange, strip }: Props) {
             aria-label={week ? t('Previous week', 'Settimana precedente') : t('Previous day', 'Giorno precedente')}>
             <ChevronLeft size={18} aria-hidden />
           </button>
-          <Input id="cal-date" type="date" max="9999-12-31" aria-label={t('Select date', 'Seleziona data')} value={date}
-            onChange={e => { if (e.target.value && e.target.validity.valid) onChange(e.target.value) }}
-            className="h-11 min-w-0 flex-1 px-2 md:w-40 md:flex-none" />
+          <DatePicker id="cal-date" label={t('Select date', 'Seleziona data')} value={date}
+            today={today} onChange={onChange} className="flex-1 md:w-40 md:flex-none" />
           <button className={arrow} onClick={() => onChange(moveDay(date, step))}
             aria-label={week ? t('Next week', 'Settimana successiva') : t('Next day', 'Giorno successivo')}>
             <ChevronRight size={18} aria-hidden />
