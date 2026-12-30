@@ -196,12 +196,6 @@
   font-family: var(--type);
   font-weight: 550;
 }
-[data-design=Cobalt] .shop-brand {
-  font-family: var(--display);
-  color: var(--accent);
-  font-weight: 700;
-  letter-spacing: -.045em;
-}
 [data-design=Cobalt] .shop-toolbar:not(:has(nav)) { display: flex; justify-content: space-between }
 [data-design=Cobalt] .shop-toolbar .language-button {
   min-width: 44px;

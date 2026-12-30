@@ -1,3 +1,4 @@
+import wordmark from '@/barbit.svg'
 import { DotField } from '@/components/ui/dot-field'
 import { useState, type ReactNode } from 'react'
 import { ArrowLeft, ChevronDown, Scissors } from 'lucide-react'
@@ -118,7 +119,7 @@ export default function ShopDesigns({ design: requested, onDesign, shop, barbers
   return <main className="shop-study" data-design={design}>
     <header className="shop-toolbar">
       {back ? <button className="shop-back" onClick={back}><ArrowLeft size={18} />{t('All shops', 'Saloni')}</button> :
-        <span className="shop-brand"><i aria-hidden />Barbit</span>}
+        <img className="shop-brand" src={wordmark} alt="Barbit" />}
       {onDesign && <nav aria-label={t('Compare designs', 'Confronta i design')}>
         {options.map((name, i) => <button key={name} onClick={() => onDesign(name)}
           aria-label={name} aria-pressed={name === design}><span>{i + 1}</span> <b>{name}</b></button>)}

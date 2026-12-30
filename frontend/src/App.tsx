@@ -1,3 +1,4 @@
+import wordmark from '@/barbit.svg'
 import { isAxiosError } from 'axios'
 import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
@@ -139,7 +140,7 @@ function Frame({ children, menu, tools }: { children: ReactNode; menu?: ReactNod
   return <div className="app-frame" data-design="Cobalt">
     <header ref={header} className="app-head">
       <div className="frame-width head-row">
-        <Link to="/" className="wordmark"><i aria-hidden />Barbit</Link>
+        <Link to="/" className="wordmark"><img src={wordmark} alt="Barbit" /></Link>
         {menu}
         <div className="tools">{tools}</div>
       </div>
